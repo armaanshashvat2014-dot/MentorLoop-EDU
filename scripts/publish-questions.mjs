@@ -1,0 +1,35 @@
+import admin from "firebase-admin";
+import fs from "node:fs";
+import path from "node:path";
+const sa=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON||"{}");
+if(!sa.project_id||!process.env.MY_API_KEY)throw new Error("Missing FIREBASE_SERVICE_ACCOUNT_JSON or MY_API_KEY secret.");
+admin.initializeApp({credential:admin.credential.cert(sa)});
+const db=admin.firestore(), AI="https://raujzsawwpmixwlcgcgs.supabase.co/functions/v1/public-ai-api";
+const slug=s=>String(s||"student-question").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,65)||"student-question";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const getText=p=>typeof p==="string"?p:(p?.response||p?.content||p?.message||p?.choices?.[0]?.message?.content||"");
+async function check(kind,q,a=""){
+ const prompt=["You are MentorLoop EDU's educational quality reviewer. Approve only genuine school-learning questions and accurate, relevant, respectful answers. Reject spam, ads, personal information, bullying, unsafe instructions, nonsense, irrelevant content, and misleading/unsupported answers. If uncertain, reject.","Return ONLY JSON with boolean approved and short reason. Do not answer the question.","Type: "+kind,"Question: "+q,"Answer: "+a].join("\n");
+ const r=await fetch(AI,{method:"POST",headers:{Authorization:"Bearer "+process.env.MY_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({messages:[{role:"user",content:prompt}]})});
+ if(!r.ok)throw new Error("AI HTTP "+r.status);
+ const v=JSON.parse(getText(await r.json()).trim());
+ return {approved:v.approved===true,reason:String(v.reason||"").slice(0,250)};
+}
+function html(q,s){
+ const title=esc(q.subject||q.question.slice(0,80)),url="https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/"+s+"/";
+ const answers=(q.answers||[]).map((a,i)=>'<article class="answer"><h2>Answer '+(i+1)+'</h2><p>'+esc(a.text).replace(/\n/g,"<br>")+'</p><small>Shared by a MentorLoop learner · '+esc(a.date||"")+'</small></article>').join("");
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' | MentorLoop EDU</title><meta name="description" content="'+esc(q.question.slice(0,155))+'"><meta name="robots" content="index,follow"><link rel="canonical" href="'+url+'"><meta property="og:title" content="'+title+' | MentorLoop EDU"><style>body{margin:0;background:#080b18;color:#f7f8ff;font:16px/1.7 system-ui}.wrap{max-width:850px;margin:55px auto;padding:24px}a{color:#a99aff}.card,.answer{background:#151b31;border:1px solid #303954;border-radius:18px;padding:24px;margin:18px 0}h1{font-size:clamp(28px,5vw,42px)}p{color:#d8dced}small{color:#9ba6c5}</style></head><body><main class="wrap"><a href="../../questions.html">← All questions</a><p>🎓 MentorLoop EDU · Student Q&A</p><section class="card"><h1>'+title+'</h1><p>'+esc(q.question).replace(/\n/g,"<br>")+'</p><small>Reviewed by MentorLoop AI</small></section><h2>Community answers</h2>'+(answers||"<p>No approved answers yet.</p>")+'</main></body></html>';
+}
+async function main(){
+ const qs=await db.collection("pendingQuestions").where("status","==","pending").limit(40).get();
+ for(const d of qs.docs){const q=d.data();try{const v=await check("question",q.question||"");if(!v.approved){await d.ref.update({status:"rejected",reviewReason:v.reason,reviewedAt:admin.firestore.FieldValue.serverTimestamp()});continue;}const s=slug(q.subject||q.question)+"-"+d.id.slice(0,6);await db.collection("publishedQuestions").doc(d.id).set({question:q.question,subject:q.subject||"Student question",slug:s,authorPublicId:q.authorPublicId||"Learner",answers:[],status:"published",createdAt:q.createdAt||admin.firestore.FieldValue.serverTimestamp()});await d.ref.update({status:"published",slug:s,reviewedAt:admin.firestore.FieldValue.serverTimestamp()});}catch(e){console.error("Question review failed",d.id,e.message);}}
+ const ans=await db.collection("pendingAnswers").where("status","==","pending").limit(60).get();
+ for(const d of ans.docs){const a=d.data();try{const ref=db.collection("publishedQuestions").doc(a.questionId),snap=await ref.get();if(!snap.exists){await d.ref.update({status:"waiting_for_question"});continue;}const q=snap.data(),v=await check("answer",q.question,a.answer||"");if(!v.approved){await d.ref.update({status:"rejected",reviewReason:v.reason,reviewedAt:admin.firestore.FieldValue.serverTimestamp()});continue;}const answers=Array.isArray(q.answers)?q.answers:[];answers.push({text:a.answer,authorPublicId:a.authorPublicId||"Learner",date:new Date().toISOString().slice(0,10)});await ref.update({answers,updatedAt:admin.firestore.FieldValue.serverTimestamp()});await d.ref.update({status:"published",reviewedAt:admin.firestore.FieldValue.serverTimestamp()});}catch(e){console.error("Answer review failed",d.id,e.message);}}
+ const docs=await db.collection("publishedQuestions").where("status","==","published").get(),index=[],urls=[];
+ for(const d of docs.docs){const q=d.data(),s=q.slug||slug(q.subject||q.question)+"-"+d.id.slice(0,6),url="https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/"+s+"/";fs.mkdirSync(path.join("questions",s),{recursive:true});fs.writeFileSync(path.join("questions",s,"index.html"),html(q,s));index.push({id:d.id,title:q.subject||q.question.slice(0,90),question:q.question,url,answerCount:(q.answers||[]).length});urls.push("<url><loc>"+url+"</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>");}
+ fs.mkdirSync("data",{recursive:true});fs.writeFileSync("data/questions-index.json",JSON.stringify(index,null,2));
+ const old=fs.existsSync("sitemap.xml")?fs.readFileSync("sitemap.xml","utf8"):"",staticUrls=[...old.matchAll(/<url>[\s\S]*?<\/url>/g)].map(m=>m[0]).filter(x=>!x.includes("/questions/"));
+ fs.writeFileSync("sitemap.xml",'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+staticUrls.join("\n")+"\n"+urls.join("\n")+"\n</urlset>\n");
+ console.log("Reviewed "+qs.size+" questions and "+ans.size+" answers; pages: "+index.length);
+}
+main().catch(e=>{console.error(e);process.exit(1);});
