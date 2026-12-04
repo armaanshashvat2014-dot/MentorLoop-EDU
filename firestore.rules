@@ -3,13 +3,18 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function validText(value, maxLength) { return value is string && value.size() > 0 && value.size() <= maxLength; }
+    function isOwnPublicId(value) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/user_map/$(request.auth.uid))
+        && get(/databases/$(database)/documents/user_map/$(request.auth.uid)).data.publicId == value;
+    }
     match /pendingQuestions/{id} {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['question','subject','authorPublicId','status','createdAt'])
         && validText(request.resource.data.question, 2000)
         && validText(request.resource.data.subject, 100)
         && request.resource.data.status == 'pending'
-        && request.resource.data.authorPublicId is string;
+        && isOwnPublicId(request.resource.data.authorPublicId);
       allow read, update, delete: if false;
     }
     match /pendingAnswers/{id} {
