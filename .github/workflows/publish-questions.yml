@@ -15,18 +15,28 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      MY_API_KEY: ${{ secrets.MY_API_KEY }}
     steps:
+      - name: Check required repository secrets
+        id: config
+        if: ${{ env.FIREBASE_SERVICE_ACCOUNT_JSON != '' && env.MY_API_KEY != '' }}
+        run: echo "configured=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        if: ${{ steps.config.outputs.configured == 'true' }}
       - uses: actions/setup-node@v4
+        if: ${{ steps.config.outputs.configured == 'true' }}
         with:
           node-version: 20
-      - run: npm install firebase-admin
+      - name: Install Firebase Admin SDK
+        if: ${{ steps.config.outputs.configured == 'true' }}
+        run: npm install firebase-admin
       - name: Review submissions and generate pages
-        env:
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-          MY_API_KEY: ${{ secrets.MY_API_KEY }}
+        if: ${{ steps.config.outputs.configured == 'true' }}
         run: node scripts/publish-questions.mjs
       - name: Commit generated pages and sitemap
+        if: ${{ steps.config.outputs.configured == 'true' }}
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
             git config user.name "MentorLoop Q&A Publisher"
@@ -37,3 +47,6 @@ jobs:
           else
             echo "No published content changes."
           fi
+      - name: Setup reminder
+        if: ${{ steps.config.outputs.configured != 'true' }}
+        run: echo "Skipped. Add FIREBASE_SERVICE_ACCOUNT_JSON and MY_API_KEY under repository Settings > Secrets and variables > Actions."
