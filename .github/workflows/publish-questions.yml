@@ -1,0 +1,39 @@
+name: Review and publish student Q&A
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/publish-questions.mjs"
+      - ".github/workflows/publish-questions.yml"
+permissions:
+  contents: write
+concurrency:
+  group: mentorloop-question-publisher
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install firebase-admin
+      - name: Review submissions and generate pages
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          MY_API_KEY: ${{ secrets.MY_API_KEY }}
+        run: node scripts/publish-questions.mjs
+      - name: Commit generated pages and sitemap
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git config user.name "MentorLoop Q&A Publisher"
+            git config user.email "actions@users.noreply.github.com"
+            git add questions data/questions-index.json sitemap.xml
+            git commit -m "Publish AI-reviewed student questions and answers"
+            git push
+          else
+            echo "No published content changes."
+          fi
