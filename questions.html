@@ -1,123 +1,22 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>MentorLoop EDU | Student Questions</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MentorLoop EDU | Student Doubt Solving & Peer Learning Platform</title>
-
-<meta name="description" content="MentorLoop EDU is a safe, school-approved platform where students ask doubts, help peers, earn points, and learn together through community discussion.">
-
-<meta name="keywords" content="MentorLoop EDU, student doubt solving, peer learning, school edtech platform, ask doubts online, student mentoring">
-
-<meta name="author" content="MentorLoop EDU">
-
-<meta name="robots" content="index, follow">
-
-<link rel="canonical" href="https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/ask-doubt.html">
-
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, Helvetica, sans-serif;
-      background: #f3f4f6;
-    }
-
-    header {
-      background: #1e40af;
-      color: white;
-      padding: 16px;
-      text-align: center;
-      font-size: 1.2rem;
-      font-weight: bold;
-    }
-
-    .actions {
-      background: #eef2ff;
-      padding: 12px;
-      text-align: center;
-      border-bottom: 1px solid #c7d2fe;
-    }
-
-    .actions button {
-      padding: 12px 18px;
-      background: #2563eb;
-      color: white;
-      font-weight: bold;
-      border-radius: 8px;
-      border: none;
-      cursor: pointer;
-      font-size: 1rem;
-    }
-
-    iframe {
-      width: 100%;
-      height: 80vh;
-      border: none;
-    }
-  </style>
-  <link rel="stylesheet" href="mentorloop-theme.css">
-</head>
-
-<body>
-
-<header>MentorLoop EDU — Student Questions</header>
-
-<!-- ACTION BAR -->
-<div class="actions">
-  <button onclick="answerQuestion()">
-    ✍️ Answer a Question (+10 points)
-  </button>
-</div>
-
-<!-- QUESTIONS LIST (GOOGLE SHEET) -->
-<iframe
-  src="https://docs.google.com/spreadsheets/d/e/2PACX-1vRdGg7Zke2ABcZvIq6RBsu4EovWdxFKiZaH5Hr34hJ4Al-1IJpOTouQ5O9aepxfLvwjfjTdFOtlOUT8/pubhtml">
-</iframe>
-
-<script>
-function isQuestionHidden(questionId) {
-  const reports = JSON.parse(localStorage.getItem("ml_reports") || "[]");
-  const count = reports.filter(r => r.questionId === questionId).length;
-  return count >= 3;
-}
-  questions.forEach(q => {
-
-  // 🚫 AUTO-HIDE AFTER 3 REPORTS
-  if (isQuestionHidden(q.id)) {
-    return; // skip rendering completely
-  }
-
-  const div = document.createElement("div");
-  div.className = "card";
-  div.innerHTML = `
-    <strong>${q.subject}</strong>
-    <p>${q.text}</p>
-    <small>ID: ${q.id}</small>
-  `;
-  container.appendChild(div);
-});
-
-function answerQuestion() {
-  // Award points for helping
-  let points = localStorage.getItem("ml_points")
-    ? parseInt(localStorage.getItem("ml_points"))
-    : 0;
-
-  points += 10;
-  localStorage.setItem("ml_points", points);
-
-  alert("Thanks for helping! 🎉 +10 points added.");
-
-  // Open Answer Google Form
-  window.open(
-    "https://docs.google.com/forms/d/e/1FAIpQLSfbgwBIa-DYrdoIpd-c8S8-u2tG8PHGspxutDkg17sYXam1vQ/viewform?usp=header",
-    "_blank"
-  );
-}
-</script>
-
-</body>
-</html>
-
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b18"><title>Student Questions & Answers | MentorLoop EDU</title><meta name="description" content="Ask school questions, share helpful answers and learn with the MentorLoop EDU student community. AI-reviewed questions and answers."><meta name="robots" content="index,follow"><link rel="canonical" href="https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions.html"><link rel="stylesheet" href="mentorloop-theme.css">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#29204f 0,transparent 40%),#080b18;color:#f7f8ff;font:15px/1.6 system-ui,sans-serif}.wrap{width:min(1000px,calc(100% - 32px));margin:38px auto 80px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.top a,.question a{color:#a99aff}.intro{padding:28px 0}.intro h1{font-size:clamp(32px,5vw,48px);line-height:1.1;margin:14px 0}.muted{color:#9ba6c5}.panel,.question{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:22px;margin:18px 0}.formgrid{display:grid;gap:12px}.field{width:100%;padding:13px 14px;border:1px solid #39425e;border-radius:11px;background:#0f152b;color:#fff;font:inherit}.btn{border:0;border-radius:11px;padding:12px 18px;background:linear-gradient(100deg,#9b7cff,#58d7ed);color:#080b18;font-weight:800;cursor:pointer}.btn:disabled{opacity:.55}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.question h2{margin:0 0 8px;font-size:20px}.question p{color:#d7dced;white-space:pre-wrap}.status{font-size:13px;color:#a9b5d3}.answerbox{display:grid;gap:8px;margin-top:14px}.hidden{display:none!important}@media(max-width:650px){.grid{grid-template-columns:1fr}.panel,.question{padding:17px}}</style></head>
+<body><main class="wrap"><div class="top"><a href="index.html">← MentorLoop EDU home</a><span class="muted">🎓 Student Q&A community</span></div>
+<section class="intro"><div class="muted">ASK · EXPLAIN · LEARN</div><h1>Every good question<br>deserves an answer.</h1><p class="muted">Ask a school question or help another learner. MentorLoop AI reviews new submissions before they appear publicly.</p></section>
+<section class="panel"><h2>Ask a new question</h2><p class="muted" id="authNote">Checking your sign-in…</p><form id="questionForm" class="formgrid"><input id="subject" class="field" maxlength="100" placeholder="Subject / short title" required><textarea id="questionText" class="field" maxlength="2000" rows="4" placeholder="Write your question clearly…" required></textarea><button class="btn" id="askButton">Send for AI review</button></form><p class="status" id="submitStatus" aria-live="polite"></p></section>
+<section><div class="top"><h2>Published questions</h2><span class="muted" id="count"></span></div><input id="search" class="field" placeholder="Search questions…" aria-label="Search questions"><div id="questionList" class="grid"><p class="muted">Loading published questions…</p></div></section></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,collection,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyBOP356DMuNyWQyHDbksw0i_dWXfXsbQvI",authDomain:"mentorloop-55a37.firebaseapp.com",projectId:"mentorloop-55a37"}),auth=getAuth(app),db=getFirestore(app);
+let user=null,publicId=null,all=[];
+const el=id=>document.getElementById(id);
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+onAuthStateChanged(auth,async u=>{user=u;if(!u){el("authNote").textContent="Sign in with Google from the home page to ask or answer questions.";el("questionForm").classList.add("hidden");return;}try{const m=await getDoc(doc(db,"user_map",u.uid));if(!m.exists())throw Error("Please sign in again from the home page.");publicId=m.data().publicId;el("authNote").textContent="Signed in as "+(u.displayName||"MentorLoop learner");}catch(e){el("authNote").textContent=e.message;el("questionForm").classList.add("hidden");}});
+el("questionForm").addEventListener("submit",async e=>{e.preventDefault();if(!user||!publicId){el("submitStatus").textContent="Please sign in first.";return;}const subject=el("subject").value.trim(),question=el("questionText").value.trim();if(!subject||!question)return;const b=el("askButton");b.disabled=true;el("submitStatus").textContent="Sending your question for review…";try{await addDoc(collection(db,"pendingQuestions"),{subject,question,authorPublicId:publicId,status:"pending",createdAt:serverTimestamp()});el("questionForm").reset();el("submitStatus").textContent="Submitted! It will appear after passing AI quality review.";}catch(err){el("submitStatus").textContent="Could not submit: "+err.message;}finally{b.disabled=false;}});
+async function sendAnswer(id){if(!user||!publicId){alert("Sign in with Google first.");return;}const input=document.getElementById("answer-"+id),button=document.getElementById("send-"+id),answer=input.value.trim();if(!answer)return;button.disabled=true;try{await addDoc(collection(db,"pendingAnswers"),{questionId:id,answer,authorPublicId:publicId,status:"pending",createdAt:serverTimestamp()});input.value="";document.getElementById("answerStatus-"+id).textContent="Answer sent for AI review. Thanks for helping!";}catch(e){document.getElementById("answerStatus-"+id).textContent="Could not send: "+e.message;}finally{button.disabled=false;}}
+function render(){const term=el("search").value.trim().toLowerCase(),items=all.filter(q=>(q.title+" "+q.question).toLowerCase().includes(term));el("count").textContent=items.length+" questions";el("questionList").innerHTML=items.length?items.map(q=>'<article class="question"><h2>'+esc(q.title)+'</h2><p>'+esc(q.question.slice(0,230))+(q.question.length>230?"…":"")+'</p><div class="status">'+Number(q.answerCount||0)+' approved answers · <a href="'+esc(q.url)+'">Open full page</a></div><div class="answerbox"><textarea id="answer-'+esc(q.id)+'" class="field" rows="3" maxlength="3000" placeholder="Share a helpful answer…"></textarea><button class="btn" id="send-'+esc(q.id)+'" onclick="window.sendAnswer(\''+esc(q.id)+'\')">Submit answer for review</button><small class="status" id="answerStatus-'+esc(q.id)+'"></small></div></article>').join(""):'<p class="muted">No matching questions found.</p>';}
+window.sendAnswer=sendAnswer;el("search").addEventListener("input",render);
+async function load(){try{const r=await fetch("data/questions-index.json",{cache:"no-store"});if(!r.ok)throw Error();all=await r.json();render();}catch(e){el("questionList").innerHTML='<p class="muted">No published questions yet. Approved questions will appear here.</p>';el("count").textContent="";}}load();
+</script></body></html>
