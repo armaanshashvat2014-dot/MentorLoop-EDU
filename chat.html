@@ -1,345 +1,126 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b18">
 <title>MentorLoop EDU Chat</title>
-
+<link rel="stylesheet" href="mentorloop-theme.css">
 <style>
-*{ box-sizing:border-box; }
-
-body{
-  margin:0;
-  font-family:'Segoe UI',sans-serif;
-  display:flex;
-  height:100vh;
-  background:radial-gradient(circle at top left,#0f172a,#020617);
-  color:white;
-}
-
-/* SIDEBAR */
-.sidebar{
-  width:280px;
-  background:rgba(255,255,255,.04);
-  backdrop-filter:blur(20px);
-  border-right:1px solid rgba(255,255,255,.08);
-  padding:20px;
-  overflow-y:auto;
-}
-
-.sidebar h2{ color:#22d3ee; margin-top:0; }
-
-.sidebar input{
-  width:100%;
-  padding:12px;
-  margin-bottom:10px;
-  border:none;
-  border-radius:12px;
-  background:#0f172a;
-  color:white;
-}
-
-.sidebar button{
-  width:100%;
-  padding:12px;
-  border:none;
-  border-radius:12px;
-  background:linear-gradient(90deg,#22d3ee,#10b981);
-  color:white;
-  cursor:pointer;
-  font-weight:bold;
-}
-
-.friend{
-  margin-top:10px;
-  padding:12px;
-  border-radius:12px;
-  background:rgba(255,255,255,.05);
-}
-
-/* CHAT */
-.chat{ flex:1; display:flex; flex-direction:column; }
-
-header{
-  padding:18px;
-  text-align:center;
-  font-size:22px;
-  color:#22d3ee;
-  background:rgba(255,255,255,.03);
-}
-
-#chatBox{ flex:1; padding:20px; overflow-y:auto; }
-
-.message{
-  background:rgba(255,255,255,.05);
-  padding:14px;
-  border-radius:14px;
-  margin-bottom:14px;
-}
-
-.meta{ font-size:12px; color:#94a3b8; margin-bottom:6px; }
-
-.flagBtn{
-  margin-top:10px;
-  padding:8px 12px;
-  border:none;
-  border-radius:10px;
-  background:#7f1d1d;
-  color:white;
-  cursor:pointer;
-}
-
-.bottom{
-  display:flex;
-  gap:10px;
-  padding:15px;
-  background:rgba(255,255,255,.03);
-}
-
-.bottom input{
-  flex:1;
-  padding:14px;
-  border:none;
-  border-radius:14px;
-  background:#0f172a;
-  color:white;
-}
-
-.bottom button{
-  padding:14px 20px;
-  border:none;
-  border-radius:14px;
-  background:linear-gradient(90deg,#22d3ee,#10b981);
-  color:white;
-  cursor:pointer;
-  font-weight:bold;
-}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font:15px/1.5 system-ui,sans-serif;background:radial-gradient(circle at top left,#18264a,#080b18 60%);color:#f7f8ff}
+#app{display:none;min-height:100vh}.layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+.sidebar{padding:20px;background:#ffffff08;border-right:1px solid #ffffff16}.sidebar h2{color:#62d9ed;margin-top:0}
+input,button{font:inherit}.sidebar input,.composer input{width:100%;padding:12px;border:1px solid #39425e;border-radius:11px;background:#0f172a;color:white;margin:0 0 10px}
+button{border:0;border-radius:11px;padding:11px 15px;background:linear-gradient(100deg,#9b7cff,#58d7ed);color:#080b18;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+#friendsList{margin-top:14px}.friend{padding:11px;margin:8px 0;border:1px solid #ffffff18;border-radius:12px;background:#ffffff08;overflow-wrap:anywhere}
+.chat{display:flex;flex-direction:column;min-width:0;min-height:100vh}.chat header{padding:18px;text-align:center;font-size:21px;font-weight:800;color:#62d9ed;border-bottom:1px solid #ffffff16}
+#chatStatus{padding:8px 18px;color:#aab5d0;font-size:13px}#chatBox{flex:1;padding:18px;overflow-y:auto;min-height:200px}
+.message{max-width:850px;padding:13px 15px;margin:0 auto 12px;border:1px solid #ffffff18;border-radius:14px;background:#ffffff09;overflow-wrap:anywhere}
+.meta{font-size:12px;color:#aab5d0;margin-bottom:7px}.messageText{white-space:pre-wrap;overflow-wrap:anywhere}.flagBtn{margin-top:10px;padding:7px 10px;background:#7f1d1d;color:white;font-size:12px}
+.composer{display:flex;gap:10px;padding:14px;border-top:1px solid #ffffff16;background:#080b18;position:sticky;bottom:0}.composer input{flex:1;min-width:0;margin:0}.empty{color:#aab5d0;text-align:center;padding:30px}
+#pageError{max-width:650px;margin:12vh auto;padding:24px;background:#ffffff0b;border:1px solid #ffffff20;border-radius:18px}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.sidebar{border-right:0;border-bottom:1px solid #ffffff16}.chat{min-height:70vh}.composer{padding:10px}.composer button{padding:10px 13px}}
 </style>
-  <link rel="stylesheet" href="mentorloop-theme.css">
 </head>
-
 <body>
-
-<div id="app" style="display:none; width:100%; height:100%;">
-  <div class="sidebar">
-    <h2>👥 Friends</h2>
-
-    <input id="friendUID" placeholder="Friend UID">
-    <input id="friendNick" placeholder="Nickname">
-    <button onclick="addFriend()">Add Friend</button>
-
-    <div id="friendsList"></div>
-  </div>
-
-  <div class="chat">
-    <header>💬 MentorLoop Chat</header>
-
-    <div id="chatBox"></div>
-
-    <div class="bottom">
-      <input id="msgInput" placeholder="Type message...">
-      <button onclick="sendMessage()">Send</button>
-    </div>
-  </div>
+<div id="loading" class="empty">Connecting to MentorLoop chat…</div>
+<div id="pageError" hidden></div>
+<div id="app">
+<div class="layout">
+<aside class="sidebar">
+<h2>👥 Friends</h2>
+<input id="friendUID" maxlength="40" placeholder="Friend public ID" autocomplete="off">
+<input id="friendNick" maxlength="40" placeholder="Nickname" autocomplete="off">
+<button id="addFriendBtn" type="button">Add friend</button>
+<p id="friendStatus" class="meta" role="status"></p>
+<div id="friendsList"></div>
+</aside>
+<main class="chat">
+<header>💬 MentorLoop Chat</header>
+<div id="chatStatus" role="status">Loading messages…</div>
+<div id="chatBox" aria-live="polite"><div class="empty">Loading messages…</div></div>
+<form class="composer" id="messageForm">
+<input id="msgInput" maxlength="1000" placeholder="Type a message…" autocomplete="off" required>
+<button id="sendBtn" type="submit">Send</button>
+</form>
+</main>
 </div>
-
-<!-- Loading screen -->
-<div id="loading" style="display:flex;justify-content:center;align-items:center;height:100vh;width:100%;">
-  <h2>Loading...</h2>
 </div>
-
 <script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {getFirestore,collection,addDoc,query,orderBy,onSnapshot,serverTimestamp,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import {
-  getAuth,
-  onAuthStateChanged,
-  setPersistence,
-  browserLocalPersistence
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-
-import {
-  getFirestore,
-  collection,
-  addDoc,
-  query,
-  orderBy,
-  onSnapshot,
-  serverTimestamp,
-  doc,
-  getDoc,
-  setDoc,
-  deleteDoc
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-
-/* FIREBASE CONFIG */
-const firebaseConfig = {
-   apiKey: "AIzaSyBOP356DMuNyWQyHDbksw0i_dWXfXsbQvI",
-  authDomain: "mentorloop-55a37.firebaseapp.com",
-  projectId: "mentorloop-55a37",
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-/* 🔥 FIX: wait for persistence BEFORE auth listener */
-await setPersistence(auth, browserLocalPersistence);
-
-/* GLOBALS */
-let currentUser = null;
-let publicId = "";
-let currentName = "";
-let banned = false;
-let friends = {};
-
-/* AUTH */
-onAuthStateChanged(auth, async(user)=>{
-
-  if(!user){
-    console.log("Waiting for session restore...");
-
-    setTimeout(()=>{
-      if(!auth.currentUser){
-        document.body.innerHTML = `
-          <div style="display:flex;justify-content:center;align-items:center;height:100vh;">
-            <div>
-              <h2>Please login first</h2>
-              <a href="index.html" style="color:#22d3ee;">Go back</a>
-            </div>
-          </div>
-        `;
-      }
-    },3000);
-
-    return;
-  }
-
-  console.log("User restored:", user.uid);
-
-  currentUser = user;
-
-  const mapSnap = await getDoc(doc(db,"user_map",user.uid));
-
-  if(!mapSnap.exists()){
-    document.body.innerHTML = "User ID not found";
-    return;
-  }
-
-  publicId = mapSnap.data().publicId;
-
-  const userSnap = await getDoc(doc(db,"leaderboard",publicId));
-
-  if(userSnap.exists()){
-    currentName = userSnap.data().name || "User";
-    banned = userSnap.data().banned || false;
-  }
-
-  if(banned){
-    document.getElementById("msgInput").disabled = true;
-    document.getElementById("msgInput").placeholder = "You are banned";
-  }
-
-  /* SHOW APP */
-  document.getElementById("loading").style.display = "none";
-  document.getElementById("app").style.display = "flex";
-
-  loadFriends();
-  loadMessages();
-});
-
-/* SEND */
-window.sendMessage = async function(){
-  if(banned) return alert("You are banned.");
-
-  const text = document.getElementById("msgInput").value.trim();
-  if(!text) return;
-
-  await addDoc(collection(db,"chatMessages"),{
-    uid: publicId,
-    name: currentName,
-    text,
-    time: serverTimestamp()
-  });
-
-  document.getElementById("msgInput").value = "";
+const firebaseConfig={apiKey:"AIzaSyBOP356DMuNyWQyHDbksw0i_dWXfXsbQvI",authDomain:"mentorloop-55a37.firebaseapp.com",projectId:"mentorloop-55a37"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let currentUser=null,publicId="",currentName="MentorLoop learner",banned=false,friends={},stopMessages=null,stopFriends=null,sending=false;
+function showFatal(message){$("loading").hidden=true;$("pageError").hidden=false;$("pageError").innerHTML="<h2>Chat couldn't start</h2><p></p><p><a href='index.html' style='color:#62d9ed'>Back to MentorLoop</a></p>";$("pageError").querySelector("p").textContent=message;}
+function showStatus(message){$("chatStatus").textContent=message;}
+function stopListeners(){if(stopMessages){stopMessages();stopMessages=null;}if(stopFriends){stopFriends();stopFriends=null;}}
+function renderMessages(snapshot){
+ const box=$("chatBox");box.replaceChildren();
+ if(snapshot.empty){const p=document.createElement("p");p.className="empty";p.textContent="No messages yet. Start the conversation!";box.append(p);return;}
+ snapshot.forEach(ds=>{
+  const m=ds.data(),article=document.createElement("article");article.className="message";
+  const meta=document.createElement("div");meta.className="meta";meta.textContent=(m.uid===publicId?"You":(friends[m.uid]||m.name||"Learner"))+" · "+(m.time?.toDate?m.time.toDate().toLocaleString():"Just now");
+  const body=document.createElement("div");body.className="messageText";body.textContent=String(m.text||"");
+  const flag=document.createElement("button");flag.type="button";flag.className="flagBtn";flag.textContent="🚩 Report message";
+  flag.addEventListener("click",()=>reportMessage(ds.id,m));
+  article.append(meta,body);if(m.uid!==publicId)article.append(flag);box.append(article);
+ });
+ box.scrollTop=box.scrollHeight;
 }
-
-/* FLAG */
-window.flagMessage = async function(id,uid,name,text){
-  if(!confirm("Flag this message?")) return;
-
-  await addDoc(collection(db,"flaggedMessages"),{
-    flaggedBy: publicId,
-    originalUID: uid,
-    originalName: name,
-    text,
-    flaggedAt: serverTimestamp()
-  });
-
-  await deleteDoc(doc(db,"chatMessages",id));
-}
-
-/* CHAT */
 function loadMessages(){
-  const q = query(collection(db,"chatMessages"), orderBy("time","asc"));
-
-  onSnapshot(q,(snapshot)=>{
-    const box = document.getElementById("chatBox");
-    box.innerHTML = "";
-
-    snapshot.forEach(docSnap=>{
-      const m = docSnap.data();
-      const id = docSnap.id;
-      const displayName = friends[m.uid] || m.name;
-
-      box.innerHTML += `
-        <div class="message">
-          <div class="meta">(${m.uid}) ${displayName}</div>
-          <div>${m.text}</div>
-          <button class="flagBtn"
-            onclick="flagMessage('${id}','${m.uid}','${m.name}','${m.text.replace(/'/g,"\\'")}')">
-            🚩 Flag
-          </button>
-        </div>
-      `;
-    });
-
-    box.scrollTop = box.scrollHeight;
-  });
+ const q=query(collection(db,"chatMessages"),orderBy("time","asc"));
+ stopMessages=onSnapshot(q,renderMessages,error=>{console.error("Chat messages listener:",error);showStatus("Messages could not load: "+error.message);});
 }
-
-/* FRIENDS */
-window.addFriend = async function(){
-  const uid = document.getElementById("friendUID").value.trim();
-  const nickname = document.getElementById("friendNick").value.trim();
-  if(!uid || !nickname) return;
-
-  await setDoc(doc(db,"friends",publicId,"list",uid),{ nickname });
-
-  document.getElementById("friendUID").value = "";
-  document.getElementById("friendNick").value = "";
-}
-
 function loadFriends(){
-  onSnapshot(collection(db,"friends",publicId,"list"),(snapshot)=>{
-    friends = {};
-    const list = document.getElementById("friendsList");
-    list.innerHTML = "";
-
-    snapshot.forEach(docSnap=>{
-      friends[docSnap.id] = docSnap.data().nickname;
-
-      list.innerHTML += `
-        <div class="friend">
-          <strong>${docSnap.data().nickname}</strong><br>
-          <small>${docSnap.id}</small>
-        </div>
-      `;
-    });
-  });
+ stopFriends=onSnapshot(collection(db,"friends",publicId,"list"),snap=>{
+  friends={};const list=$("friendsList");list.replaceChildren();
+  snap.forEach(ds=>{const nick=String(ds.data().nickname||"Friend");friends[ds.id]=nick;const item=document.createElement("div");item.className="friend";item.textContent=nick+" · "+ds.id;list.append(item);});
+  if(stopMessages)loadMessages();
+ },error=>{$("friendStatus").textContent="Friends unavailable: "+error.message;});
 }
-
+async function reportMessage(id,m){
+ if(!confirm("Send a report about this message to the moderators?"))return;
+ try{await addDoc(collection(db,"flaggedMessages"),{messageId:id,flaggedBy:publicId,originalUID:String(m.uid||""),originalName:String(m.name||"Learner"),text:String(m.text||"").slice(0,1000),flaggedAt:serverTimestamp()});showStatus("Report submitted. The message remains visible while it is reviewed.");}
+ catch(e){console.error("Report failed:",e);showStatus("Could not report message: "+e.message);}
+}
+$("messageForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(sending||!currentUser||!publicId)return;
+ if(banned){showStatus("This account cannot send messages.");return;}
+ const input=$("msgInput"),text=input.value.trim();if(!text)return;
+ sending=true;$("sendBtn").disabled=true;showStatus("Sending…");
+ try{await addDoc(collection(db,"chatMessages"),{uid:publicId,name:currentName,text,time:serverTimestamp()});input.value="";showStatus("Message sent.");input.focus();}
+ catch(err){console.error("Send message failed:",err);showStatus("Message not sent: "+err.message);}
+ finally{sending=false;$("sendBtn").disabled=banned;}
+});
+$("addFriendBtn").addEventListener("click",async()=>{
+ const uid=$("friendUID").value.trim(),nickname=$("friendNick").value.trim();
+ if(!uid||!nickname){$("friendStatus").textContent="Enter both a public ID and nickname.";return;}
+ if(uid===publicId){$("friendStatus").textContent="You cannot add yourself.";return;}
+ $("addFriendBtn").disabled=true;
+ try{await setDoc(doc(db,"friends",publicId,"list",uid),{nickname});$("friendUID").value="";$("friendNick").value="";$("friendStatus").textContent="Friend saved.";}
+ catch(e){console.error("Add friend failed:",e);$("friendStatus").textContent="Could not add friend: "+e.message;}
+ finally{$("addFriendBtn").disabled=false;}
+});
+try{await setPersistence(auth,browserLocalPersistence);}catch(e){console.warn("Auth persistence unavailable:",e);}
+onAuthStateChanged(auth,async user=>{
+ stopListeners();currentUser=user;
+ if(!user){showFatal("Please sign in with Google first.");return;}
+ try{
+  const mapSnap=await getDoc(doc(db,"user_map",user.uid));
+  if(!mapSnap.exists()||!mapSnap.data().publicId)throw new Error("Your account mapping is missing. Sign out and sign in again.");
+  publicId=mapSnap.data().publicId;
+  const profile=await getDoc(doc(db,"leaderboard",publicId));
+  if(profile.exists()){const data=profile.data();currentName=String(data.name||"MentorLoop learner");banned=data.banned===true;}
+  $("loading").hidden=true;$("app").style.display="block";
+  if(banned){$("msgInput").disabled=true;$("msgInput").placeholder="Messaging is disabled for this account";$("sendBtn").disabled=true;showStatus("This account is currently restricted from sending messages.");}
+  else showStatus("Connected. Messages update live.");
+  loadFriends();loadMessages();
+ }catch(e){console.error("Chat startup failed:",e);showFatal("Could not load your MentorLoop profile: "+e.message);}
+});
 </script>
 </body>
 </html>
