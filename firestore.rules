@@ -58,6 +58,15 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // Notifications are private to the learner who asked the question.
+    match /notifications/{id} {
+      allow get, list: if isOwnPublicId(resource.data.recipientPublicId);
+      allow update: if isOwnPublicId(resource.data.recipientPublicId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool;
+      allow create, delete: if false;
+    }
+
     match /publishedQuestions/{id} {
       allow read, write: if false;
     }
