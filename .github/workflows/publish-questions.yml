@@ -41,7 +41,10 @@ jobs:
           if [[ -n "$(git status --porcelain)" ]]; then
             git config user.name "MentorLoop Q&A Publisher"
             git config user.email "actions@users.noreply.github.com"
-            git add questions data/questions-index.json sitemap.xml
+            git add -A -- data/questions-index.json sitemap.xml
+            if [[ -d questions ]]; then
+              git add -A -- questions
+            fi
             git commit -m "Publish AI-reviewed student questions and answers"
             git push
           else
