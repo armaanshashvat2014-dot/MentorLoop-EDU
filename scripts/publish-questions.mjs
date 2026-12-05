@@ -9,20 +9,40 @@ console.log("Connected Firebase project:",sa.project_id);
 const db=admin.firestore(), AI="https://raujzsawwpmixwlcgcgs.supabase.co/functions/v1/public-ai-api";
 const slug=s=>String(s||"student-question").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,65)||"student-question";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const getText=p=>typeof p==="string"?p:(p?.response||p?.content||p?.message||p?.choices?.[0]?.message?.content||"");
+function extractModelText(value,depth=0){
+ if(depth>6||value==null)return "";
+ if(typeof value==="string")return value;
+ if(Array.isArray(value))return value.map(x=>extractModelText(x,depth+1)).filter(Boolean).join("\n");
+ if(typeof value!=="object")return "";
+ for(const key of ["response","content","text","output_text","message"]){
+  const found=extractModelText(value[key],depth+1);if(found)return found;
+ }
+ const choice=value.choices?.[0];
+ if(choice){const found=extractModelText(choice.message?.content??choice.text,depth+1);if(found)return found;}
+ if(value.output){const found=extractModelText(value.output,depth+1);if(found)return found;}
+ return "";
+}
 async function check(kind,q,a=""){
- const prompt=["You are MentorLoop EDU's educational quality reviewer. Approve only genuine school-learning questions and accurate, relevant, respectful answers. Reject spam, ads, personal information, bullying, unsafe instructions, nonsense, irrelevant content, and misleading/unsupported answers. If uncertain, reject.","Return ONLY JSON with boolean approved and short reason. Do not answer the question.","Type: "+kind,"Question: "+q,"Answer: "+a].join("\n");
+ const prompt=["You are MentorLoop EDU's educational quality reviewer. Approve only genuine school-learning questions and accurate, relevant, respectful answers. Reject spam, ads, personal information, bullying, unsafe instructions, nonsense, irrelevant content, and misleading/unsupported answers. If uncertain, reject.","Return ONLY a JSON object with boolean approved and short reason. Do not use Markdown fences. Do not answer the question.","Type: "+kind,"Question: "+q,"Answer: "+a].join("\n");
  const r=await fetch(AI,{method:"POST",headers:{Authorization:"Bearer "+process.env.MY_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({messages:[{role:"user",content:prompt}]})});
- if(!r.ok)throw new Error("AI HTTP "+r.status);
- const raw=getText(await r.json()).trim();
- // The AI endpoint may wrap its JSON in Markdown fences or add a short preface.
- const unfenced=raw.replace(/^```(?:json)?\s*/i,"").replace(/\s*```\s*$/,"").trim();
- const start=unfenced.indexOf("{"),end=unfenced.lastIndexOf("}");
- if(start<0||end<start)throw new Error("AI response did not contain a JSON object: "+raw.slice(0,300));
- let v;
- try { v=JSON.parse(unfenced.slice(start,end+1)); }
- catch(e) { throw new Error("Could not parse AI review JSON: "+e.message+"; response: "+raw.slice(0,300)); }
- return {approved:v.approved===true,reason:String(v.reason||"").slice(0,250)};
+ if(!r.ok)throw new Error("AI HTTP "+r.status+": "+(await r.text()).slice(0,200));
+ const body=await r.text();
+ let payload;try{payload=JSON.parse(body);}catch{payload=body;}
+ // Some compatible endpoints return the review object directly.
+ if(payload&&typeof payload==="object"&&!Array.isArray(payload)&&typeof payload.approved==="boolean"){
+  return {approved:payload.approved,reason:String(payload.reason||"").slice(0,250)};
+ }
+ const raw=extractModelText(payload).trim();
+ if(!raw)throw new Error("AI response contained no text. Response preview: "+body.slice(0,250));
+ // Accept plain JSON, fenced JSON, or a short preface followed by one JSON object.
+ const cleaned=raw.replace(/^﻿/,"").replace(/^```(?:json)?\s*/i,"").replace(/\s*```\s*$/,"").trim();
+ const first=cleaned.indexOf("{"),last=cleaned.lastIndexOf("}");
+ if(first<0||last<first)throw new Error("AI response did not contain a JSON object: "+raw.slice(0,250));
+ let result;
+ try{result=JSON.parse(cleaned.slice(first,last+1));}
+ catch(e){throw new Error("Could not parse AI review JSON: "+e.message+"; response preview: "+raw.slice(0,250));}
+ if(typeof result.approved!=="boolean")throw new Error("AI review JSON is missing boolean 'approved'.");
+ return {approved:result.approved,reason:String(result.reason||"").slice(0,250)};
 }
 function html(q,s){
  const title=esc(q.subject||q.question.slice(0,80)),url="https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/"+s+"/";
