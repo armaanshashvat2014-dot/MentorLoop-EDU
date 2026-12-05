@@ -1,36 +1,66 @@
 # MentorLoop EDU — AI-reviewed student Q&A setup
 
-The Q&A pages and publishing workflow are committed. The workflow is intentionally inactive until the two private GitHub Actions secrets below are configured.
+The Q&A pages and publishing workflow are committed. New Firestore submissions can start the GitHub Actions publisher immediately through Firebase event-triggered functions. The 10-minute schedule remains as a backup.
 
-## 1. Add repository secrets
+## 1. GitHub Actions secrets
 
-In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**.
+In the GitHub repository, open **Settings → Secrets and variables → Actions**.
 
-Add:
+Confirm these repository secrets exist:
 
-- `MY_API_KEY`: the same private AI API key used by Learning-AI-2. Copy it into this repository's secret store; do not edit Learning-AI-2, put the key in a source file, or share it in chat.
-- `FIREBASE_SERVICE_ACCOUNT_JSON`: the complete JSON credential for a Firebase Admin service account belonging to the `mentorloop-55a37` Firebase project. Keep the JSON private. Never commit it.
+- `MY_API_KEY`: the private AI API key used by the MentorLoop AI endpoint. Keep it in GitHub Secrets; never put it in browser code or commit it.
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: the complete JSON credential for a Firebase Admin service account belonging to the `mentorloop-55a37` project. Keep it private and never commit it.
 
-## 2. Review and deploy Firestore rules
+## 2. Deploy the Firestore event triggers (one-time setup)
 
-`firestore.rules` contains the rules needed for signed-in students to create pending question and answer submissions. It binds each submission's public ID to the signed-in user's `user_map` record.
+The `functions/` folder contains two Firebase Functions:
 
-Before deploying, compare this file with the rules currently active in Firebase. Merge the relevant helper functions and collection matches into the existing rules rather than replacing unrelated app rules. Check that no broad catch-all rule grants public writes to these collections. Deploy the merged rules from the Firebase Console or Firebase CLI.
+- `publishNewQuestion` — runs when a document is created in `pendingQuestions`.
+- `publishNewAnswer` — runs when a document is created in `pendingAnswers`.
 
-## 3. Enable GitHub Pages
+Each function securely asks GitHub Actions to run `publish-questions.yml`. The GitHub token is stored as a Firebase Functions secret, not in the website or Firestore.
 
-Confirm GitHub Pages is enabled for the repository and publishes from the branch containing these commits (normally `main`).
+### Create a GitHub token
 
-## 4. Run the workflow
+Create a fine-grained personal access token for **only** this repository:
 
-Open **Actions → Review and publish student Q&A → Run workflow**. It also runs every 10 minutes after secrets are configured.
+1. GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens.
+2. Select `armaanshashvat2014-dot/MentorLoop-EDU` as the repository.
+3. Grant **Actions: Read and write** permission. No Contents permission is needed for the trigger token.
+4. Generate the token and copy it once. Do not paste it into chat or commit it.
 
-## What it does
+### Install Firebase CLI and deploy
 
-1. Students submit to `pendingQuestions` or `pendingAnswers`.
-2. The scheduled workflow checks new submissions with the MentorLoop AI endpoint.
-3. Rejected content remains unpublished. Approved questions get a permanent page under `/questions/<slug>/`.
-4. Approved answers are added to the existing question page.
+From the repository folder in a terminal:
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase functions:secrets:set GITHUB_ACTIONS_TOKEN --project mentorloop-55a37
+```
+
+When prompted, paste the fine-grained GitHub token into the terminal prompt (not into a source file). Then deploy:
+
+```bash
+firebase deploy --only functions --project mentorloop-55a37
+```
+
+If the Firebase project requires the Blaze billing plan to deploy Cloud Functions, the Firebase project owner must review and handle that billing change. Do not enable billing without the account owner's approval. The deployed functions use a small amount of compute, but usage-based charges are possible.
+
+If deployment reports a Firestore location/region mismatch, check the Firestore database location in Firebase Console and set the same region in both function options in `functions/index.js`, then redeploy.
+
+## 3. Firestore rules and GitHub Pages
+
+- Keep the currently working Firestore rules. Do not replace unrelated application rules.
+- Confirm GitHub Pages is enabled for the branch containing the generated files (normally `main`).
+
+## 4. How publishing works
+
+1. A student submits a question or answer to Firestore.
+2. The matching Firebase create-event trigger immediately dispatches the GitHub Actions workflow.
+3. The workflow reviews pending submissions with the MentorLoop AI endpoint.
+4. Approved questions get a permanent page under `/questions/<slug>/`; approved answers are added to the existing question page.
 5. The workflow regenerates `data/questions-index.json` and `sitemap.xml`, then commits the generated static pages.
+6. The existing 10-minute schedule remains as a backup in case an event trigger or dispatch is temporarily unavailable.
 
-The workflow uses Firebase Admin credentials only on GitHub's hosted runner. No AI key is sent to browser JavaScript. The GitHub Actions schedule is polling-based, so publication may take up to about 10 minutes after a submission, plus the build/publish time.
+The workflow still uses the existing `MY_API_KEY` and `FIREBASE_SERVICE_ACCOUNT_JSON` GitHub secrets. The trigger token is separate and is stored only in Firebase Functions Secret Manager.
