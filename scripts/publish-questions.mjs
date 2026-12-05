@@ -3,7 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 const sa=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON||"{}");
 if(!sa.project_id||!process.env.MY_API_KEY)throw new Error("Missing FIREBASE_SERVICE_ACCOUNT_JSON or MY_API_KEY secret.");
+if(sa.project_id!=="mentorloop-55a37")throw new Error("Firebase service account project mismatch: expected mentorloop-55a37 but received "+String(sa.project_id||"missing"));
 admin.initializeApp({credential:admin.credential.cert(sa)});
+console.log("Connected Firebase project:",sa.project_id);
 const db=admin.firestore(), AI="https://raujzsawwpmixwlcgcgs.supabase.co/functions/v1/public-ai-api";
 const slug=s=>String(s||"student-question").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,65)||"student-question";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -28,8 +30,14 @@ function html(q,s){
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' | MentorLoop EDU</title><meta name="description" content="'+esc(q.question.slice(0,155))+'"><meta name="robots" content="index,follow"><link rel="canonical" href="'+url+'"><meta property="og:title" content="'+title+' | MentorLoop EDU"><style>body{margin:0;background:#080b18;color:#f7f8ff;font:16px/1.7 system-ui}.wrap{max-width:850px;margin:55px auto;padding:24px}a{color:#a99aff}.card,.answer{background:#151b31;border:1px solid #303954;border-radius:18px;padding:24px;margin:18px 0}h1{font-size:clamp(28px,5vw,42px)}p{color:#d8dced}small{color:#9ba6c5}</style></head><body><main class="wrap"><a href="../../questions.html">← All questions</a><p>🎓 MentorLoop EDU · Student Q&A</p><section class="card"><h1>'+title+'</h1><p>'+esc(q.question).replace(/\n/g,"<br>")+'</p><small>Reviewed by MentorLoop AI</small></section><h2>Community answers</h2>'+(answers||"<p>No approved answers yet.</p>")+'</main></body></html>';
 }
 async function main(){
+ const questionSnapshot=await db.collection("pendingQuestions").limit(100).get();
+ const questionStatuses={}; for(const d of questionSnapshot.docs){const status=String(d.data().status||"(missing)");questionStatuses[status]=(questionStatuses[status]||0)+1;}
+ console.log("pendingQuestions diagnostic:",JSON.stringify({documents:questionSnapshot.size,statuses:questionStatuses}));
  const qs=await db.collection("pendingQuestions").where("status","==","pending").limit(40).get();
  for(const d of qs.docs){const q=d.data();try{const v=await check("question",q.question||"");if(!v.approved){await d.ref.update({status:"rejected",reviewReason:v.reason,reviewedAt:admin.firestore.FieldValue.serverTimestamp()});continue;}const s=slug(q.subject||q.question)+"-"+d.id.slice(0,6);const pubRef=db.collection("publishedQuestions").doc(d.id),existing=await pubRef.get();if(!existing.exists)await pubRef.set({question:q.question,subject:q.subject||"Student question",slug:s,authorPublicId:q.authorPublicId||"Learner",answers:[],status:"published",createdAt:q.createdAt||admin.firestore.FieldValue.serverTimestamp()});await d.ref.update({status:"published",slug:s,reviewedAt:admin.firestore.FieldValue.serverTimestamp()});}catch(e){console.error("Question review failed",d.id,e.message);}}
+ const answerSnapshot=await db.collection("pendingAnswers").limit(100).get();
+ const answerStatuses={}; for(const d of answerSnapshot.docs){const status=String(d.data().status||"(missing)");answerStatuses[status]=(answerStatuses[status]||0)+1;}
+ console.log("pendingAnswers diagnostic:",JSON.stringify({documents:answerSnapshot.size,statuses:answerStatuses}));
  const ans=await db.collection("pendingAnswers").where("status","==","pending").limit(60).get();
  for(const d of ans.docs){const a=d.data();try{const ref=db.collection("publishedQuestions").doc(a.questionId),snap=await ref.get();if(!snap.exists){await d.ref.update({status:"waiting_for_question"});continue;}const q=snap.data(),v=await check("answer",q.question,a.answer||"");if(!v.approved){await d.ref.update({status:"rejected",reviewReason:v.reason,reviewedAt:admin.firestore.FieldValue.serverTimestamp()});continue;}const answers=Array.isArray(q.answers)?q.answers:[];if(!answers.some(x=>x.sourceAnswerId===d.id)){answers.push({text:a.answer,authorPublicId:a.authorPublicId||"Learner",date:new Date().toISOString().slice(0,10),sourceAnswerId:d.id});await ref.update({answers,updatedAt:admin.firestore.FieldValue.serverTimestamp()});}await d.ref.update({status:"published",reviewedAt:admin.firestore.FieldValue.serverTimestamp()});}catch(e){console.error("Answer review failed",d.id,e.message);}}
  const docs=await db.collection("publishedQuestions").where("status","==","published").get(),index=[],urls=[];
