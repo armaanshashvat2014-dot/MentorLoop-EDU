@@ -12,7 +12,14 @@ async function check(kind,q,a=""){
  const prompt=["You are MentorLoop EDU's educational quality reviewer. Approve only genuine school-learning questions and accurate, relevant, respectful answers. Reject spam, ads, personal information, bullying, unsafe instructions, nonsense, irrelevant content, and misleading/unsupported answers. If uncertain, reject.","Return ONLY JSON with boolean approved and short reason. Do not answer the question.","Type: "+kind,"Question: "+q,"Answer: "+a].join("\n");
  const r=await fetch(AI,{method:"POST",headers:{Authorization:"Bearer "+process.env.MY_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({messages:[{role:"user",content:prompt}]})});
  if(!r.ok)throw new Error("AI HTTP "+r.status);
- const v=JSON.parse(getText(await r.json()).trim());
+ const raw=getText(await r.json()).trim();
+ // The AI endpoint may wrap its JSON in Markdown fences or add a short preface.
+ const unfenced=raw.replace(/^```(?:json)?\s*/i,"").replace(/\s*```\s*$/,"").trim();
+ const start=unfenced.indexOf("{"),end=unfenced.lastIndexOf("}");
+ if(start<0||end<start)throw new Error("AI response did not contain a JSON object: "+raw.slice(0,300));
+ let v;
+ try { v=JSON.parse(unfenced.slice(start,end+1)); }
+ catch(e) { throw new Error("Could not parse AI review JSON: "+e.message+"; response: "+raw.slice(0,300)); }
  return {approved:v.approved===true,reason:String(v.reason||"").slice(0,250)};
 }
 function html(q,s){
