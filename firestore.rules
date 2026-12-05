@@ -58,6 +58,41 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+
+    // Global student chat: signed-in users can read and send messages as themselves.
+    match /chatMessages/{messageId} {
+      allow get, list: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'time'])
+        && isOwnPublicId(request.resource.data.uid)
+        && validText(request.resource.data.name, 60)
+        && validText(request.resource.data.text, 1000)
+        && request.resource.data.time == request.time;
+      allow update, delete: if false;
+    }
+
+    // Reports are submitted by the reporting user; clients cannot erase chat messages.
+    match /flaggedMessages/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['messageId', 'flaggedBy', 'originalUID', 'originalName', 'text', 'flaggedAt'])
+        && isOwnPublicId(request.resource.data.flaggedBy)
+        && validText(request.resource.data.messageId, 150)
+        && validText(request.resource.data.originalUID, 40)
+        && validText(request.resource.data.originalName, 60)
+        && validText(request.resource.data.text, 1000)
+        && request.resource.data.flaggedAt == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // Friend nicknames are private to the account that created the friend list.
+    match /friends/{ownerPublicId}/list/{friendPublicId} {
+      allow get, list: if isOwnPublicId(ownerPublicId);
+      allow create, update: if isOwnPublicId(ownerPublicId)
+        && request.resource.data.keys().hasOnly(['nickname'])
+        && validText(request.resource.data.nickname, 40);
+      allow delete: if isOwnPublicId(ownerPublicId);
+    }
+
     // Notifications are private to the learner who asked the question.
     match /notifications/{id} {
       allow get, list: if isOwnPublicId(resource.data.recipientPublicId);
