@@ -8,8 +8,8 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {getFirestore,doc,getDoc,collection,addDoc,serverTimestamp,query,where,onSnapshot,updateDoc,getDocs,limit,startAfter} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-const app=initializeApp({apiKey:"AIzaSyBOP356DMuNyWQyHDbksw0i_dWXfXsbQvI",authDomain:"mentorloop-55a37.firebaseapp.com",projectId:"mentorloop-55a37"}),auth=getAuth(app),db=getFirestore(app);
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,collection,addDoc,serverTimestamp,query,where,onSnapshot,updateDoc,getDocs,getDocsFromCache,getDocsFromServer,limit,startAfter} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyBOP356DMuNyWQyHDbksw0i_dWXfXsbQvI",authDomain:"mentorloop-55a37.firebaseapp.com",projectId:"mentorloop-55a37"}),auth=getAuth(app);\nlet db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});}catch(e){console.warn("Persistent Firestore cache unavailable; using default cache.",e);const {getFirestore}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");db=getFirestore(app);}
 let user=null,publicId=null,all=[],stopNotifications=null,lastQuestionDoc=null,moreQuestions=true,loadingQuestions=false;
 const el=id=>document.getElementById(id);
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -18,6 +18,7 @@ el("questionForm").addEventListener("submit",async e=>{e.preventDefault();if(!us
 async function sendAnswer(id){if(!user||!publicId){alert("Sign in with Google first.");return;}const input=document.getElementById("answer-"+id),button=document.getElementById("send-"+id),answer=input.value.trim();if(!answer)return;button.disabled=true;try{await addDoc(collection(db,"pendingAnswers"),{questionId:id,answer,authorPublicId:publicId,status:"pending",createdAt:serverTimestamp()});input.value="";document.getElementById("answerStatus-"+id).textContent="Answer sent for AI review. Thanks for helping!";}catch(e){document.getElementById("answerStatus-"+id).textContent="Could not send: "+e.message;}finally{button.disabled=false;}}
 function render(){const term=el("search").value.trim().toLowerCase(),items=all.filter(q=>(q.title+" "+q.question).toLowerCase().includes(term));el("count").textContent=items.length+" questions";el("questionList").innerHTML=items.length?items.map(q=>'<article class="question"><h2>'+esc(q.title)+'</h2><p>'+esc(q.question.slice(0,230))+(q.question.length>230?"…":"")+'</p><div class="status">'+Number(q.answerCount||0)+' approved answers · <a href="'+esc(q.url)+'">Open full page</a></div><div class="answerbox"><textarea id="answer-'+esc(q.id)+'" class="field" rows="3" maxlength="3000" placeholder="Share a helpful answer…"></textarea><button class="btn" id="send-'+esc(q.id)+'" onclick="window.sendAnswer(\''+esc(q.id)+'\')">Submit answer for review</button><small class="status" id="answerStatus-'+esc(q.id)+'"></small></div></article>').join(""):'<p class="muted">No matching questions found.</p>';}
 window.sendAnswer=sendAnswer;el("search").addEventListener("input",render);
+function questionItems(snap){return snap.docs.map(d=>{const x=d.data();return{id:d.id,title:x.subject||String(x.question||"").slice(0,90),question:x.question||"",url:"questions/"+encodeURIComponent(x.slug||d.id)+"/",answerCount:Array.isArray(x.answers)?x.answers.length:0};});}
 async function loadQuestions(reset=false){
  if(loadingQuestions||(!moreQuestions&&!reset))return;
  loadingQuestions=true;
@@ -27,15 +28,23 @@ async function loadQuestions(reset=false){
  try{
   let q=query(collection(db,"publishedQuestions"),where("status","==","published"),limit(10));
   if(lastQuestionDoc)q=query(collection(db,"publishedQuestions"),where("status","==","published"),startAfter(lastQuestionDoc),limit(10));
-  const snap=await getDocs(q);
-  const fresh=snap.docs.map(d=>{const x=d.data();return{id:d.id,title:x.subject||String(x.question||"").slice(0,90),question:x.question||"",url:"questions/"+encodeURIComponent(x.slug||d.id)+"/",answerCount:Array.isArray(x.answers)?x.answers.length:0};});
-  all.push(...fresh);lastQuestionDoc=snap.docs[snap.docs.length-1]||lastQuestionDoc;moreQuestions=snap.size===10;
-  render();
-  button.hidden=!moreQuestions;button.textContent="Load more questions";
-  if(!all.length)el("questionList").innerHTML='<p class="muted">No published questions yet. Approved questions will appear here.</p>';
+  // On repeat visits, paint Firestore's local cache immediately while the server refresh runs.
+  if(reset){
+   try{
+    const cached=await getDocsFromCache(q);
+    if(!cached.empty){all=questionItems(cached);lastQuestionDoc=cached.docs[cached.docs.length-1];moreQuestions=cached.size===10;render();button.hidden=!moreQuestions;button.textContent="Load more questions";}
+   }catch(cacheError){console.info("No cached questions available yet.");}
+  }
+  const snap=await getDocsFromServer(q);
+  const fresh=questionItems(snap);
+  if(reset)all=fresh;else all.push(...fresh);
+  lastQuestionDoc=snap.docs[snap.docs.length-1]||lastQuestionDoc;moreQuestions=snap.size===10;
+  render();button.hidden=!moreQuestions;button.textContent="Load more questions";
+  if(!all.length)el("questionList").innerHTML='<p class="muted">No published questions yet.</p>';
  }catch(e){
-  el("questionList").innerHTML='<p class="muted">Could not load questions from Firestore: '+esc(e.message)+'</p>';
+  if(!all.length)el("questionList").innerHTML='<p class="muted">Could not load questions from Firestore: '+esc(e.message)+'</p>';
   button.hidden=false;button.textContent="Try again";
+  console.error("Firestore question loading failed:",e);
  }finally{loadingQuestions=false;button.disabled=false;}
 }
 el("loadMoreQuestions").addEventListener("click",()=>loadQuestions());
