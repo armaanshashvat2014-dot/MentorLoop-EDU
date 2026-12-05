@@ -31,7 +31,7 @@ jobs:
           node-version: 20
       - name: Install Firebase Admin SDK
         if: ${{ steps.config.outputs.configured == 'true' }}
-        run: npm install firebase-admin
+        run: npm install --no-save --package-lock=false firebase-admin
       - name: Review submissions and generate pages
         if: ${{ steps.config.outputs.configured == 'true' }}
         run: node scripts/publish-questions.mjs
@@ -45,7 +45,10 @@ jobs:
             # the questions/ directory does not exist yet.
             git add -A
             git commit -m "Publish AI-reviewed student questions and answers"
-            git push
+            # Rebase the generated commit on the latest main to avoid non-fast-forward pushes.
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
           else
             echo "No published content changes."
           fi
