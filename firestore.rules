@@ -67,8 +67,10 @@ service cloud.firestore {
       allow create, delete: if false;
     }
 
+    // Published questions are public; pending submissions remain private.
     match /publishedQuestions/{id} {
-      allow read, write: if false;
+      allow get, list: if resource.data.status == 'published';
+      allow create, update, delete: if false;
     }
   }
 }
