@@ -1,7 +1,7 @@
 name: Review and publish student Q&A
 on:
   schedule:
-    - cron: "2/5 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
   push:
     paths:
@@ -41,11 +41,8 @@ jobs:
           if [[ -n "$(git status --porcelain)" ]]; then
             git config user.name "MentorLoop Q&A Publisher"
             git config user.email "actions@users.noreply.github.com"
-            # Stage all generated and modified files. This also works when
-            # the questions/ directory does not exist yet.
             git add -A
             git commit -m "Publish AI-reviewed student questions and answers"
-            # Rebase the generated commit on the latest main to avoid non-fast-forward pushes.
             git fetch origin main
             git rebase origin/main
             git push origin HEAD:main
