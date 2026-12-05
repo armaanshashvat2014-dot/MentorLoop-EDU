@@ -122,7 +122,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 
-let currentUid = null;
+let currentPublicId = null;
 let studentName = "Student";
 
 
@@ -137,7 +137,13 @@ function getWeek(){
 
 // ================= LOAD USER =================
 async function loadUser(uid){
-  const snap = await getDoc(doc(db,"users",uid));
+  const mapSnap = await getDoc(doc(db,"user_map",uid));
+  if(!mapSnap.exists() || !mapSnap.data().publicId){
+    throw new Error("Your MentorLoop account mapping is missing. Sign in again from the home page.");
+  }
+
+  currentPublicId = mapSnap.data().publicId;
+  const snap = await getDoc(doc(db,"users",currentPublicId));
   if(snap.exists()){
     studentName = snap.data().name || "Student";
   }
@@ -146,9 +152,9 @@ async function loadUser(uid){
 
 // ================= ADD POINTS =================
 async function addPoints(amount){
-  if(!currentUid) return;
+  if(!currentPublicId) return;
 
-  const ref = doc(db,"leaderboard",currentUid);
+  const ref = doc(db,"leaderboard",currentPublicId);
   const snap = await getDoc(ref);
 
   let currentPoints = 0;
@@ -158,6 +164,7 @@ async function addPoints(amount){
   }
 
   await setDoc(ref,{
+    publicId: currentPublicId,
     name: studentName,
     points: currentPoints + amount,
     week: getWeek()
@@ -274,8 +281,13 @@ onAuthStateChanged(auth, async(user)=>{
     return;
   }
 
-  currentUid = user.uid;
-  await loadUser(currentUid);
+  try {
+    await loadUser(user.uid);
+  } catch(error) {
+    console.error("Science Sprint account initialization failed:", error);
+    document.getElementById("question").textContent = "Could not load your account. Please sign in again.";
+    return;
+  }
 
   loadQuestion();
 });
