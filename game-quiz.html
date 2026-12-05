@@ -173,7 +173,7 @@
 
     // ================ STATE ================
 
-    let currentUid = null;
+    let currentPublicId = null;
     let studentName = "Student";
 
     let score = 0;
@@ -219,14 +219,21 @@
     // ================ LOAD USER ================
 
     async function loadUser(uid) {
-      const userSnap = await getDoc(doc(db, "users", uid));
+      // Resolve Firebase Auth UID to MentorLoop's public ID first.
+      const mapSnap = await getDoc(doc(db, "user_map", uid));
+      if (!mapSnap.exists() || !mapSnap.data().publicId) {
+        throw new Error("Your MentorLoop account mapping is missing. Sign in again from the home page.");
+      }
+
+      currentPublicId = mapSnap.data().publicId;
+      const userSnap = await getDoc(doc(db, "users", currentPublicId));
 
       if (userSnap.exists()) {
         studentName = userSnap.data().name || "Student";
       }
 
-      // Load this user's current weekly points.
-      const leaderboardRef = doc(db, "leaderboard", uid);
+      // All account data is stored under the MentorLoop public ID.
+      const leaderboardRef = doc(db, "leaderboard", currentPublicId);
       const leaderboardSnap = await getDoc(leaderboardRef);
 
       if (leaderboardSnap.exists()) {
@@ -255,9 +262,9 @@
     // ================ ADD POINTS ================
 
     async function addPoints(amount) {
-      if (!currentUid || amount <= 0) return;
+      if (!currentPublicId || amount <= 0) return;
 
-      const leaderboardRef = doc(db, "leaderboard", currentUid);
+      const leaderboardRef = doc(db, "leaderboard", currentPublicId);
       const thisWeek = getWeek();
 
       // A transaction prevents concurrent writes from overwriting each other.
@@ -273,6 +280,7 @@
         const newPoints = previousPoints + amount;
 
         transaction.set(leaderboardRef, {
+          publicId: currentPublicId,
           name: studentName,
           points: newPoints,
           week: thisWeek
@@ -556,9 +564,7 @@
       }
 
       try {
-        currentUid = user.uid;
-
-        await loadUser(currentUid);
+        await loadUser(user.uid);
 
         questions = generateQuestions();
         $("status").textContent = `Good luck, ${studentName}! 🚀`;
