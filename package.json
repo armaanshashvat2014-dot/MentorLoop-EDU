@@ -6,6 +6,6 @@
     "publish": "node scripts/publish-questions.mjs"
   },
   "dependencies": {
-    "firebase-admin": "^13.0.0"
+    "firebase-admin": "^13.10.0"
   }
 }
