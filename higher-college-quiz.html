@@ -24,7 +24,8 @@ button:hover{background:#22d3ee;color:black;}
 <div id="options"></div>
 </div>
 
-<script>
+<script type="module">
+import { awardQuizPoints, recordCertificateQuiz, showQuizFinish } from "./quiz-rewards.js";
 
 const quizData=[
 {q:"Derivative of x³?",a:["3x²","x²","x³","3x"],c:0},
@@ -45,34 +46,15 @@ let score=0;
 function loadQuestion(){
 
 if(index>=quizData.length){
-
-let percent=((score/10)*100).toFixed(1);
-
-let tests=parseInt(localStorage.getItem("ml_tests_taken")||"0");
-let totalScore=parseInt(localStorage.getItem("ml_total_score")||"0");
-let totalQ=parseInt(localStorage.getItem("ml_total_questions")||"0");
-
-let msg="";
-
-if(percent>=80){
-tests++; totalScore+=score; totalQ+=10;
-localStorage.setItem("ml_tests_taken",tests);
-localStorage.setItem("ml_total_score",totalScore);
-localStorage.setItem("ml_total_questions",totalQ);
-msg="<p style='color:#10b981'>✔ Counted toward certificate</p>";
-}else{
-msg="<p style='color:#ef4444'>❌ Minimum 80% required</p>";
+const card=document.querySelector(".card");
+const result=recordCertificateQuiz(score,quizData.length);
+try{
+ const reward=await awardQuizPoints(score,2);
+ showQuizFinish(card,{title:"Quiz Complete",score,total:quizData.length,pointsEarned:reward.awarded,qualified:result.qualified});
+}catch(error){
+ console.error("Quiz reward sync failed:",error);
+ showQuizFinish(card,{title:"Quiz Complete",score,total:quizData.length,pointsEarned:score*2,qualified:result.qualified,extra:"<p>⚠️ Points could not sync. Please sign in and check your connection.</p>"});
 }
-
-document.querySelector(".card").innerHTML=`
-<h2>Quiz Complete</h2>
-<p>Score: ${score}/10</p>
-<p>Percentage: ${percent}%</p>
-${msg}
-<button onclick="location.reload()">Play Again</button>
-<button onclick="window.location.href='certificate.html'">Check Certificate</button>
-`;
-
 return;
 }
 
