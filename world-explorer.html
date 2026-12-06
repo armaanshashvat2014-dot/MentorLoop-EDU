@@ -97,6 +97,7 @@
 </div>
 
 <script type="module">
+import { awardQuizPoints, recordCertificateQuiz, showQuizFinish } from "./quiz-rewards.js";
 
 // Shared MentorLoop quiz rewards are saved using the signed-in account.
 let pointsEarned = 0;
@@ -163,7 +164,7 @@ const locations = [
 let used = [];
 let score = 0;
 let round = 0;
-const totalRounds = 5;
+const totalRounds = locations.length;
 
 function getLocation() {
   let index;
@@ -180,12 +181,12 @@ async function loadRound() {
     const card = document.querySelector(".card");
     const result = recordCertificateQuiz(score, totalRounds);
     try {
-      const reward = await awardQuizPoints(score, 2);
+      const reward = await awardQuizPoints(score, 2, "geography");
       pointsEarned = reward.awarded;
       showQuizFinish(card, { title: "Game Complete!", score, total: totalRounds, pointsEarned, qualified: result.qualified });
     } catch (error) {
       console.error("Quiz rewards could not sync:", error);
-      showQuizFinish(card, { title: "Game Complete!", score, total: totalRounds, pointsEarned: score * 2, qualified: result.qualified, extra: "<p>⚠️ Points could not sync. Please sign in and check your connection.</p>" });
+      showQuizFinish(card, { title: "Game Complete!", score, total: totalRounds, pointsEarned: 0, qualified: result.qualified, extra: `<p>⚠️ Points could not sync: ${error.message}</p>` });
     }
     return;
   }
@@ -198,6 +199,7 @@ async function loadRound() {
 
   const optionsDiv = document.getElementById("options");
   optionsDiv.innerHTML = "";
+  optionsDiv.dataset.answered = "0";
 
   let options = [current.country];
 
@@ -213,6 +215,9 @@ async function loadRound() {
     btn.textContent = option;
 
     btn.onclick = ()=>{
+      if (optionsDiv.dataset.answered === "1") return;
+      optionsDiv.dataset.answered = "1";
+      optionsDiv.querySelectorAll("button").forEach(button => button.disabled = true);
       if(option === current.country){
         score++;
 

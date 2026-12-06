@@ -93,6 +93,7 @@
 </div>
 
 <script type="module">
+import { awardQuizPoints, recordCertificateQuiz, showQuizFinish } from "./quiz-rewards.js";
 
 // Shared MentorLoop quiz rewards are saved using the signed-in account.
 let pointsEarned = 0;
@@ -152,27 +153,14 @@ const questions = [
 {q:"National sport of Japan?",a:["Karate","Sumo","Judo"],c:1},
 ];
 
-// expand safely
-while (questions.length < 100) {
-  questions.push(...questions.slice(0,10));
-}
-questions.length = 100;
+// Use distinct questions only; never pad the pool with duplicates.
+shuffle(questions);
 
 
 // ---------- GAME ----------
-let used = [];
 let score = 0;
 let count = 0;
-const total = 10;
-
-function getQuestion() {
-  let index;
-  do {
-    index = Math.floor(Math.random()*questions.length);
-  } while (used.includes(index));
-  used.push(index);
-  return questions[index];
-}
+const total = questions.length;
 
 async function loadQuestion() {
 
@@ -180,28 +168,32 @@ async function loadQuestion() {
     const card = document.querySelector(".card");
     const result = recordCertificateQuiz(score, total);
     try {
-      const reward = await awardQuizPoints(score, 2);
+      const reward = await awardQuizPoints(score, 2, "gk");
       pointsEarned = reward.awarded;
       showQuizFinish(card, { title: "Quiz Finished!", score, total: total, pointsEarned, qualified: result.qualified });
     } catch (error) {
       console.error("Quiz rewards could not sync:", error);
-      showQuizFinish(card, { title: "Quiz Finished!", score, total: total, pointsEarned: score * 2, qualified: result.qualified, extra: "<p>⚠️ Points could not sync. Please sign in and check your connection.</p>" });
+      showQuizFinish(card, { title: "Quiz Finished!", score, total: total, pointsEarned: 0, qualified: result.qualified, extra: `<p>⚠️ Points could not sync: ${error.message}</p>` });
     }
     return;
   }
 
-  const q = getQuestion();
+  const q = questions[count];
   count++;
 
   document.getElementById("question").textContent = q.q;
   const options = document.getElementById("options");
   options.innerHTML = "";
+  options.dataset.answered = "0";
 
   q.a.forEach((opt,i)=>{
     const btn = document.createElement("button");
     btn.textContent = opt;
 
     btn.onclick = ()=>{
+      if (options.dataset.answered === "1") return;
+      options.dataset.answered = "1";
+      options.querySelectorAll("button").forEach(button => button.disabled = true);
       if(i===q.c){
         score++;
 

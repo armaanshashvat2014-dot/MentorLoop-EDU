@@ -1083,6 +1083,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  runTransaction,
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -1599,56 +1600,28 @@ async function loadPoints() {
    SAVE POINTS
 ========================================================= */
 
-async function savePoints() {
-
+async function savePoints(pointDelta = 0) {
   if (!publicId) return;
+  const reference = doc(db, "leaderboard", publicId);
+  const delta = Number(pointDelta) || 0;
 
-
-  const reference =
-    doc(
-      db,
-      "leaderboard",
-      publicId
-    );
-
-
-  await setDoc(
-    reference,
-    {
-
-      name:
-        localStorage.getItem(
-          "ml_name"
-        )
-        ||
-        currentUser?.displayName
-        ||
-        "Guest",
-
-      points:
-        points,
-
-      streak:
-        streak,
-
-      week:
-        getWeek()
-
-    },
-
-    {
-      merge: true
-    }
-
-  );
-
+  points = await runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(reference);
+    const data = snapshot.exists() ? snapshot.data() : {};
+    const nextPoints = Math.max(0, Number(data.points) || 0) + delta;
+    transaction.set(reference, {
+      publicId,
+      name: localStorage.getItem("ml_name") || currentUser?.displayName || data.name || "Student",
+      points: nextPoints,
+      streak,
+      week: getWeek()
+    }, { merge: true });
+    return nextPoints;
+  });
 
   updatePointsUI();
-
   updateStreakUI();
-
   renderBadges();
-
 }
 
 
@@ -1657,12 +1630,7 @@ async function savePoints() {
 ========================================================= */
 
 async function addPoints(amount) {
-
-  points +=
-    Number(amount) || 0;
-
-  await savePoints();
-
+  await savePoints(Number(amount) || 0);
 }
 
 

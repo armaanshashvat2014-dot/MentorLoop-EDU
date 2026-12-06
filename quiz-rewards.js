@@ -12,11 +12,13 @@ const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-export async function awardQuizPoints(correctAnswers, pointsPerAnswer = 2) {
-  const amount = Math.max(0, Number(correctAnswers) || 0) * pointsPerAnswer;
-  if (!amount) return { awarded: 0 };
+export async function awardQuizPoints(correctAnswers, pointsPerAnswer = 2, quizId = "general") {
   const user = auth.currentUser;
   if (!user) throw new Error("Sign in to save quiz points to your MentorLoop account.");
+  const dateKey = new Date().toISOString().slice(0, 10);
+  const claimKey = `ml_quiz_reward_${quizId}_${dateKey}`;
+  if (localStorage.getItem(claimKey)) return { awarded: 0, alreadyClaimed: true };
+  const amount = Math.max(0, Number(correctAnswers) || 0) * pointsPerAnswer;
   const mapping = await getDoc(doc(db, "user_map", user.uid));
   const publicId = mapping.exists() && mapping.data().publicId;
   if (!publicId) throw new Error("Your MentorLoop account mapping is missing. Please sign in again.");
@@ -28,7 +30,8 @@ export async function awardQuizPoints(correctAnswers, pointsPerAnswer = 2) {
     tx.set(ref, { publicId, name: data.name || user.displayName || "Student", points: next }, { merge: true });
     return next;
   });
-  return { awarded: amount, total };
+  localStorage.setItem(claimKey, "1");
+  return { awarded: amount, total, alreadyClaimed: false };
 }
 
 export function recordCertificateQuiz(score, totalQuestions) {
