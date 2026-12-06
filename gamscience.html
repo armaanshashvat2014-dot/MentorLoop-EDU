@@ -88,12 +88,18 @@ transition:width .3s ease;
 <div class="progress-bar" id="progress"></div>
 </div>
 
-<p id="question"></p>
+<p id="question">Connecting to your account…</p>
 <div id="options"></div>
 
-<div class="score-box">
-Score: <span id="score">0</span>
+<div class="stats" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px">
+  <div class="score-box" style="background:#0f172a;padding:14px;border-radius:12px;text-align:center">
+    Quiz score<br><strong id="score">0</strong>
+  </div>
+  <div class="score-box" style="background:#0f172a;padding:14px;border-radius:12px;text-align:center">
+    Points earned<br><strong id="pointsEarned">0</strong>
+  </div>
 </div>
+<p id="status" role="status" aria-live="polite"></p>
 </div>
 
 <script type="module">
@@ -124,6 +130,9 @@ const auth = getAuth(app);
 
 let currentPublicId = null;
 let studentName = "Student";
+let pointsEarned = 0;
+let acceptingAnswer = true;
+let pendingPointWrites = [];
 
 
 // ================= LOAD USER =================
@@ -147,9 +156,8 @@ async function addPoints(amount){
 
   const ref = doc(db,"leaderboard",currentPublicId);
 
-  // Keep one lifetime total across Science Sprint, Quiz Sprint and Q&A rewards.
-  // A transaction prevents simultaneous rewards from overwriting one another.
-  await runTransaction(db, async transaction => {
+  // Atomic background save: the quiz UI never waits for the network.
+  return runTransaction(db, async transaction => {
     const snap = await transaction.get(ref);
     const data = snap.exists() ? snap.data() : {};
     const currentPoints = Number(data.points) || 0;
@@ -166,18 +174,26 @@ async function addPoints(amount){
 // ================= HISTORY =================
 function saveScoreToHistory(percent){
   const key = "ml_history_science";
-  const history = JSON.parse(localStorage.getItem(key) || "[]");
-
-  history.push({
-    score: percent,
-    date: new Date().toLocaleDateString()
-  });
-
-  if(history.length > 10){
-    history.shift();
-  }
-
+  let history = [];
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) || "[]");
+    history = Array.isArray(stored) ? stored : [];
+  } catch {}
+  history.push({ score: percent, date: new Date().toLocaleDateString() });
+  if(history.length > 10) history = history.slice(-10);
   localStorage.setItem(key, JSON.stringify(history));
+}
+
+function recordCertificateProgress(){
+  const percent = Math.round((score / questions.length) * 100);
+  if(percent < 80) return false;
+  const tests = Number(localStorage.getItem("ml_tests_taken") || 0);
+  const totalScore = Number(localStorage.getItem("ml_total_score") || 0);
+  const totalQuestions = Number(localStorage.getItem("ml_total_questions") || 0);
+  localStorage.setItem("ml_tests_taken", String(tests + 1));
+  localStorage.setItem("ml_total_score", String(totalScore + score));
+  localStorage.setItem("ml_total_questions", String(totalQuestions + questions.length));
+  return true;
 }
 
 
@@ -209,60 +225,82 @@ let score = 0;
 
 
 // ================= LOAD QUESTION =================
-async function loadQuestion(){
+function updateQuizStats(){
+  document.getElementById("score").textContent = score;
+  document.getElementById("pointsEarned").textContent = pointsEarned;
+}
 
-  if(index >= questions.length){
+async function finishQuiz(){
+  acceptingAnswer = false;
+  const percent = Math.round((score / questions.length) * 100);
+  let qualified = false;
 
-    const percent = Math.round((score/questions.length)*100);
-
-    localStorage.setItem("ml_last_quiz_score", percent);
+  try {
+    localStorage.setItem("ml_last_quiz_score", String(percent));
     saveScoreToHistory(percent);
+    qualified = recordCertificateProgress();
+  } catch(error) {
+    console.error("Could not save quiz/certificate progress:", error);
+  }
 
-    const today = new Date().toDateString();
-    const rewardKey = "ml_science_reward";
+  // Wait for any final point writes only once the quiz is already complete.
+  const writes = await Promise.allSettled(pendingPointWrites);
+  const failed = writes.some(result => result.status === "rejected");
 
-    if(percent >= 80 && localStorage.getItem(rewardKey)!==today){
-      await addPoints(5);
-      localStorage.setItem(rewardKey,today);
-    }
+  document.querySelector(".card").innerHTML = `
+    <h1>🎉 Science Sprint Complete!</h1>
+    <p style="text-align:center">Quiz score: <strong>${score}/${questions.length}</strong> (${percent}%)</p>
+    <p style="text-align:center">Points earned this quiz: <strong>⭐ ${pointsEarned}</strong></p>
+    <p style="text-align:center">${qualified ? "🎓 This quiz counts towards your certificate!" : "You need 80% or higher for this quiz to count towards your certificate."}</p>
+    <p style="text-align:center">${failed ? "⚠️ Some points could not sync. Please check your connection." : "✅ Your points have been saved."}</p>
+    <button id="dashboardButton" type="button">🏠 Go to Dashboard</button>
+    <button id="certificateButton" type="button">🎓 View Certificate Progress</button>
+  `;
+  document.getElementById("dashboardButton").addEventListener("click",()=>location.href="dashboard-v2.html");
+  document.getElementById("certificateButton").addEventListener("click",()=>location.href="certificate.html");
+}
 
-    document.querySelector(".card").innerHTML = `
-      <h1>🎉 Quiz Complete!</h1>
-      <p>Your score: <strong>${score}/${questions.length}</strong></p>
-      <p>Percentage: <strong>${percent}%</strong></p>
-      <button onclick="location.reload()">Play Again</button>
-    `;
+function loadQuestion(){
+  if(index >= questions.length){
+    finishQuiz();
     return;
   }
 
+  acceptingAnswer = true;
   const q = questions[index];
   document.getElementById("question").textContent = q.q;
-
   const box = document.getElementById("options");
-  box.innerHTML = "";
+  box.replaceChildren();
 
   q.a.forEach((opt,i)=>{
     const btn = document.createElement("button");
+    btn.type = "button";
     btn.textContent = opt;
+    btn.addEventListener("click",()=>{
+      if(!acceptingAnswer) return;
+      acceptingAnswer = false;
+      [...box.querySelectorAll("button")].forEach(button=>button.disabled=true);
 
-    btn.onclick = async ()=>{
       if(i === q.c){
         score++;
-        await addPoints(2);
+        pointsEarned += 2;
+        updateQuizStats();
+        const write = addPoints(2);
+        pendingPointWrites.push(write);
+        write.catch(error=>{
+          console.error("Science points sync failed:",error);
+          document.getElementById("status").textContent="⚠️ Points could not sync. Check your connection.";
+        });
       }
 
       index++;
-      document.getElementById("score").innerText = score;
-      document.getElementById("progress").style.width =
-        ((index/questions.length)*100)+"%";
-
-      loadQuestion();
-    };
-
+      document.getElementById("progress").style.width=((index/questions.length)*100)+"%";
+      document.getElementById("status").textContent = i === q.c ? "✅ Correct! +2 points" : "Not quite — keep going!";
+      window.setTimeout(loadQuestion,180);
+    });
     box.appendChild(btn);
   });
 }
-
 
 // ================= AUTH =================
 onAuthStateChanged(auth, async(user)=>{
