@@ -551,7 +551,6 @@
         </p>
         <button id="dashboardButton" type="button">🏠 Go to Dashboard</button>
         <button id="certificateButton" type="button">🎓 View Certificate Progress</button>
-        <button id="playAgain" type="button">🔄 Play Again</button>
       `;
 
       $("dashboardButton").addEventListener("click", () => {
@@ -561,33 +560,7 @@
         window.location.href = "certificate.html";
       });
 
-      $("playAgain").addEventListener("click", () => {
-        score = 0;
-        pointsEarned = 0;
-        index = 0;
-        quizFinished = false;
-        pointsSyncFailed = false;
-        questions = generateQuestions();
 
-        // Keep the accumulated weekly points when replaying.
-        $("quizCard").innerHTML = `
-          <h1>🧠 Quiz Sprint</h1>
-          <p id="question"></p>
-          <p id="questionCount">Question 0 of 10</p>
-          <div class="progress-track">
-            <div id="progress"></div>
-          </div>
-          <div id="options"></div>
-          <div class="stats">
-            <div class="stat">Quiz Score<strong id="score">0</strong></div>
-            <div class="stat">Total Points<strong id="points">${points}</strong></div>
-            <div class="stat">Points Earned<strong id="pointsEarned">0</strong></div>
-          </div>
-          <p id="status" role="status" aria-live="polite">Good luck! 🚀</p>
-        `;
-
-        loadQuestion();
-      });
     }
 
 
