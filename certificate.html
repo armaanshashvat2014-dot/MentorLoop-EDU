@@ -95,7 +95,7 @@ content.innerHTML = `
 <p>with an overall performance of</p>
 <h2>${overallPercentage}%</h2>
 <p>demonstrating consistent academic excellence on MentorLoop EDU.</p>
-<p><strong>Requirement:</strong> Minimum 100 tests with ≥80% each ✔</p>
+<p><strong>Requirement:</strong> Minimum 100 quizzes with ≥80% each ✔</p>
 </div>
 
 <button onclick="window.print()">Download / Print Certificate</button>
@@ -106,8 +106,8 @@ content.innerHTML = `
 let remaining = REQUIRED_TESTS - testsTaken;
 
 content.innerHTML = `
-<p>You need <strong>${remaining}</strong> more qualified tests (≥80%)</p>
-<p>Completed Qualified Tests: ${testsTaken} / 100</p>
+<p>You need <strong>${remaining}</strong> more quizzes scoring at least 80%</p>
+<p>Completed Qualified Quizzes: ${testsTaken} / 100</p>
 <p>Current Overall Performance: ${overallPercentage}%</p>
 <button onclick="window.location.href='primary-quiz.html'">
 Take More Tests
