@@ -98,7 +98,8 @@ select, button{
 </div>
 </div>
 
-<script>
+<script type="module">
+import { awardQuizPoints, recordCertificateQuiz, showQuizFinish } from "./quiz-rewards.js";
 
 let questions=[],answers=[],current=0;
 let timerInterval,timeLeft=300;
@@ -240,7 +241,7 @@ function next(){
   }
 }
 
-function submitQuiz(){
+async function submitQuiz(){
   clearInterval(timerInterval);
 
   let score=0;
@@ -248,8 +249,15 @@ function submitQuiz(){
     if(answers[i]==questions[i].c) score++;
   }
 
-  document.getElementById("result").innerText=
-    "🔥 Score: "+score+"/"+questions.length;
+  const result = recordCertificateQuiz(score, questions.length);
+  const resultBox = document.getElementById("result");
+  try {
+    const reward = await awardQuizPoints(score, 2);
+    showQuizFinish(resultBox, { title: "AI Mastery Complete", score, total: questions.length, pointsEarned: reward.awarded, qualified: result.qualified });
+  } catch (error) {
+    console.error("Quiz reward sync failed:", error);
+    showQuizFinish(resultBox, { title: "AI Mastery Complete", score, total: questions.length, pointsEarned: score * 2, qualified: result.qualified, extra: "<p>⚠️ Points could not sync. Please sign in and check your connection.</p>" });
+  }
 }
 
 </script>
