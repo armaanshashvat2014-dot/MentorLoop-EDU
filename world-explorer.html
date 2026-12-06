@@ -174,7 +174,7 @@ function getLocation() {
   return locations[index];
 }
 
-function loadRound() {
+async function loadRound() {
 
   if (round >= totalRounds) {
     const card = document.querySelector(".card");
