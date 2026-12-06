@@ -45,7 +45,7 @@ runQuiz();
 function runQuiz(){
 let index=0,score=0;
 
-async function load(){
+async async function load(){
 if(index>=quizData.length){
 const card=document.querySelector(".card");
 const result=recordCertificateQuiz(score,quizData.length);
