@@ -1,7 +1,7 @@
 // Shared rewards and certificate progress for MentorLoop quizzes.
 import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBOP356DMuNyWQyHDbksw0i_dWXfXsbQvI",
@@ -32,6 +32,28 @@ export async function awardQuizPoints(correctAnswers, pointsPerAnswer = 2, quizI
   });
   localStorage.setItem(claimKey, "1");
   return { awarded: amount, total, alreadyClaimed: false };
+}
+
+
+export async function awardGeographyPoints(correctAnswers) {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Sign in to save quiz points to your MentorLoop account.");
+  const mapping = await getDoc(doc(db, "user_map", user.uid));
+  const publicId = mapping.exists() && mapping.data().publicId;
+  if (!publicId) throw new Error("Your MentorLoop account mapping is missing. Please sign in again.");
+  const ref = doc(db, "leaderboard", publicId);
+  const amount = Math.min(20, Math.max(0, Number(correctAnswers) || 0) * 2);
+  return await runTransaction(db, async tx => {
+    const snap = await tx.get(ref);
+    const data = snap.exists() ? snap.data() : {};
+    const lastReward = data.geographyRewardAt?.toMillis?.() || 0;
+    if (lastReward && Date.now() - lastReward < 86400000) {
+      return { awarded: 0, cooldown: true, total: Number(data.points) || 0 };
+    }
+    const next = (Number(data.points) || 0) + amount;
+    tx.set(ref, { publicId, name: data.name || user.displayName || "Student", points: next, geographyRewardAt: serverTimestamp() }, { merge: true });
+    return { awarded: amount, cooldown: false, total: next };
+  });
 }
 
 export function recordCertificateQuiz(score, totalQuestions) {

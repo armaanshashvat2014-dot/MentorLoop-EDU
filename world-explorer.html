@@ -97,7 +97,7 @@
 </div>
 
 <script type="module">
-import { awardQuizPoints, recordCertificateQuiz, showQuizFinish } from "./quiz-rewards.js";
+import { awardGeographyPoints, recordCertificateQuiz, showQuizFinish } from "./quiz-rewards.js";
 
 // Shared MentorLoop quiz rewards are saved using the signed-in account.
 let pointsEarned = 0;
@@ -180,13 +180,17 @@ async function loadRound() {
   if (round >= totalRounds) {
     const card = document.querySelector(".card");
     const result = recordCertificateQuiz(score, totalRounds);
+    showQuizFinish(card, { title: "Game Complete!", score, total: totalRounds, qualified: result.qualified, extra: "<p id='geoRewardStatus'>Saving points…</p>" });
     try {
-      const reward = await awardQuizPoints(score, 2, "geography");
-      pointsEarned = reward.awarded;
-      showQuizFinish(card, { title: "Game Complete!", score, total: totalRounds, pointsEarned, qualified: result.qualified });
+      const reward = await awardGeographyPoints(score);
+      const status = card.querySelector("#geoRewardStatus");
+      if (status) status.textContent = reward.cooldown
+        ? "⏳ Geography points were already claimed in the last 24 hours."
+        : `⭐ You earned ${reward.awarded} points!`;
     } catch (error) {
-      console.error("Quiz rewards could not sync:", error);
-      showQuizFinish(card, { title: "Game Complete!", score, total: totalRounds, pointsEarned: 0, qualified: result.qualified, extra: `<p>⚠️ Points could not sync: ${error.message}</p>` });
+      console.error("Geography rewards could not sync:", error);
+      const status = card.querySelector("#geoRewardStatus");
+      if (status) status.textContent = `⚠️ Points could not sync: ${error.message}`;
     }
     return;
   }
@@ -194,21 +198,15 @@ async function loadRound() {
   round++;
   updateProgress();
 
-  const current = getLocation();
+  const current = questionOrder[round - 1];
   document.getElementById("clue").textContent = current.clue;
 
   const optionsDiv = document.getElementById("options");
   optionsDiv.innerHTML = "";
   optionsDiv.dataset.answered = "0";
 
-  let options = [current.country];
-
-  while (options.length < 4) {
-    let randomCountry = locations[Math.floor(Math.random()*locations.length)].country;
-    if (!options.includes(randomCountry)) options.push(randomCountry);
-  }
-
-  shuffle(options);
+  const distractors = shuffle(locations.filter(item => item.country !== current.country).map(item => item.country)).slice(0, 3);
+  const options = shuffle([current.country, ...distractors]);
 
   options.forEach(option=>{
     const btn = document.createElement("button");

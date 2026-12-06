@@ -180,8 +180,11 @@ function loadBoard(currentPublicId) {
     const me = users.find(u => u.publicId === currentPublicId);
 
     document.getElementById("insight").innerText =
-      myRank ? `Your rank: #${myRank}` : "";
+      myRank ? `Your rank: #${myRank}` : "You are not ranked yet.";
 
+  }, error => {
+    console.error("Leaderboard load failed:", error);
+    board.innerHTML = "<p>Leaderboard could not load. Check your connection or sign-in permissions.</p>";
   });
 }
 

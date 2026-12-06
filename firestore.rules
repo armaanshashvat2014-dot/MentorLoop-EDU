@@ -33,9 +33,19 @@ service cloud.firestore {
     // Login checks the user's own ban record and initializes their own leaderboard entry.
     match /leaderboard/{publicId} {
       allow get: if isOwnPublicId(publicId);
-      allow create, update: if isOwnPublicId(publicId)
-        && request.resource.data.publicId == publicId;
-      allow list, delete: if false;
+      allow list: if signedIn();
+      allow create: if isOwnPublicId(publicId)
+        && request.resource.data.publicId == publicId
+        && (!('geographyRewardAt' in request.resource.data) || request.resource.data.geographyRewardAt == request.time);
+      allow update: if isOwnPublicId(publicId)
+        && request.resource.data.publicId == publicId
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['geographyRewardAt'])
+          || !('geographyRewardAt' in resource.data)
+          || resource.data.geographyRewardAt == null
+          || resource.data.geographyRewardAt <= request.time - duration.value(24, 'h'))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['geographyRewardAt'])
+          || request.resource.data.geographyRewardAt == request.time);
+      allow delete: if false;
     }
 
     match /pendingQuestions/{id} {
