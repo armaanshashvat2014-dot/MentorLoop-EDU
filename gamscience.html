@@ -102,7 +102,7 @@ import {
   getFirestore,
   doc,
   getDoc,
-  setDoc
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 import {
@@ -126,15 +126,6 @@ let currentPublicId = null;
 let studentName = "Student";
 
 
-// ================= WEEK =================
-function getWeek(){
-  const d = new Date();
-  const onejan = new Date(d.getFullYear(),0,1);
-  const week = Math.ceil((((d-onejan)/86400000)+onejan.getDay()+1)/7);
-  return d.getFullYear()+"-W"+week;
-}
-
-
 // ================= LOAD USER =================
 async function loadUser(uid){
   const mapSnap = await getDoc(doc(db,"user_map",uid));
@@ -152,23 +143,23 @@ async function loadUser(uid){
 
 // ================= ADD POINTS =================
 async function addPoints(amount){
-  if(!currentPublicId) return;
+  if(!currentPublicId || amount <= 0) return;
 
   const ref = doc(db,"leaderboard",currentPublicId);
-  const snap = await getDoc(ref);
 
-  let currentPoints = 0;
+  // Keep one lifetime total across Science Sprint, Quiz Sprint and Q&A rewards.
+  // A transaction prevents simultaneous rewards from overwriting one another.
+  await runTransaction(db, async transaction => {
+    const snap = await transaction.get(ref);
+    const data = snap.exists() ? snap.data() : {};
+    const currentPoints = Number(data.points) || 0;
 
-  if(snap.exists()){
-    currentPoints = snap.data().points || 0;
-  }
-
-  await setDoc(ref,{
-    publicId: currentPublicId,
-    name: studentName,
-    points: currentPoints + amount,
-    week: getWeek()
-  },{merge:true});
+    transaction.set(ref,{
+      publicId: currentPublicId,
+      name: studentName,
+      points: currentPoints + amount
+    },{merge:true});
+  });
 }
 
 
