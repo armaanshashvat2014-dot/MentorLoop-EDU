@@ -161,19 +161,10 @@ const locations = [
 
 
 // -------- GAME ----------
-let used = [];
+const questionOrder = shuffle([...locations]);
 let score = 0;
 let round = 0;
 const totalRounds = locations.length;
-
-function getLocation() {
-  let index;
-  do {
-    index = Math.floor(Math.random() * locations.length);
-  } while (used.includes(index));
-  used.push(index);
-  return locations[index];
-}
 
 async function loadRound() {
 
