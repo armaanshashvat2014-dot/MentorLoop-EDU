@@ -239,10 +239,9 @@
       if (leaderboardSnap.exists()) {
         const data = leaderboardSnap.data();
 
-        // Do not display last week's points as this week's points.
-        points = data.week === getWeek()
-          ? Number(data.points) || 0
-          : 0;
+        // Points are lifetime totals shared by every MentorLoop activity.
+        // Never reset them because another page uses a different week format.
+        points = Number(data.points) || 0;
       } else {
         points = 0;
       }
@@ -273,17 +272,13 @@
 
         const data = snap.exists() ? snap.data() : {};
 
-        const previousPoints = data.week === thisWeek
-          ? Number(data.points) || 0
-          : 0;
-
-        const newPoints = previousPoints + amount;
+        // Preserve the existing total regardless of any legacy week field.
+        const newPoints = (Number(data.points) || 0) + amount;
 
         transaction.set(leaderboardRef, {
           publicId: currentPublicId,
           name: studentName,
-          points: newPoints,
-          week: thisWeek
+          points: newPoints
         }, { merge: true });
 
         return newPoints;
