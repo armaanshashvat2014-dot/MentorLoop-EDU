@@ -32,6 +32,7 @@ const activities=[{"id":"g1s0a0","grade":1,"subject":"Mathematics","icon":"∑",
 const grade=document.getElementById('grade'),subject=document.getElementById('subject'),search=document.getElementById('search'),cards=document.getElementById('cards');
 for(let n=1;n<=12;n++){const o=document.createElement('option');o.value=n;o.textContent='Grade '+n;grade.append(o)}
 const storageKey='mentorloop_activity_lab_v1';
+const subjects=['Mathematics','Science','English','Social Studies','Computing'];
 function readDone(){try{return JSON.parse(localStorage.getItem(storageKey)||'{}')}catch(e){return {}}}
 function render(){
  const g=Number(grade.value),done=readDone(),all=activities.filter(a=>a.grade===g),term=search.value.toLowerCase().trim();
