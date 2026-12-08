@@ -1126,32 +1126,53 @@
 
     // ================= HANDLE USER =================
 
-    async function handleUser(user) {
-      const publicId = await getOrCreatePublicId(user);
+    // The popup handler and onAuthStateChanged can fire together.
+    // Share one initialization promise per UID so both paths cannot
+    // race to create the same Firestore documents.
+    const userInitialization = new Map();
 
-      await setDoc(doc(db, "users", publicId), {
-        name: user.displayName,
-        email: user.email,
-        publicId: publicId
-      }, { merge: true });
+    function handleUser(user) {
+      const existing = userInitialization.get(user.uid);
+      if (existing) return existing;
 
-      const lbRef = doc(db, "leaderboard", publicId);
-      const lbSnap = await getDoc(lbRef);
+      const initialization = (async () => {
+        const publicId = await getOrCreatePublicId(user);
 
-      if (!lbSnap.exists()) {
-        await setDoc(lbRef, {
-          name: user.displayName,
-          points: 0,
-          banned: false,
-          publicId: publicId
-        });
-      } else {
-        await setDoc(lbRef, {
-          name: user.displayName
+        await setDoc(doc(db, "users", publicId), {
+          name: user.displayName || "Student",
+          email: user.email || "",
+          publicId
         }, { merge: true });
-      }
 
-      return publicId;
+        const lbRef = doc(db, "leaderboard", publicId);
+        const lbSnap = await getDoc(lbRef);
+
+        if (!lbSnap.exists()) {
+          await setDoc(lbRef, {
+            name: user.displayName || "Student",
+            points: 0,
+            banned: false,
+            publicId
+          });
+        } else {
+          await setDoc(lbRef, {
+            name: user.displayName || "Student"
+          }, { merge: true });
+        }
+
+        return publicId;
+      })();
+
+      userInitialization.set(user.uid, initialization);
+
+      initialization.catch(() => {
+        // Permit a genuine retry if initialization fails.
+        if (userInitialization.get(user.uid) === initialization) {
+          userInitialization.delete(user.uid);
+        }
+      });
+
+      return initialization;
     }
 
 
