@@ -112,6 +112,33 @@ service cloud.firestore {
       allow create, delete: if false;
     }
 
+    // Live quizzes can be fetched by their six-character share code.
+    // Creation is validated; existing quizzes cannot be edited or deleted by clients.
+    match /quizzes/{code} {
+      allow get: if code.matches('^[A-Z0-9]{6}
+    match /publishedQuestions/{id} {
+      allow get, list: if resource.data.status == 'published';
+      allow create, update, delete: if false;
+    }
+  }
+});
+      allow list: if false;
+      allow create: if code.matches('^[A-Z0-9]{6}
+    match /publishedQuestions/{id} {
+      allow get, list: if resource.data.status == 'published';
+      allow create, update, delete: if false;
+    }
+  }
+})
+        && request.resource.data.keys().hasOnly(['questions', 'mode', 'createdAt'])
+        && request.resource.data.questions is list
+        && request.resource.data.questions.size() >= 1
+        && request.resource.data.questions.size() <= 100
+        && request.resource.data.mode in ['quiz', 'exam']
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
     // Published questions are public; pending submissions remain private.
     match /publishedQuestions/{id} {
       allow get, list: if resource.data.status == 'published';
