@@ -1,265 +1,305 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>MentorLoop Live Quiz</title>
-
-<style>
-body{
-margin:0;
-font-family:'Segoe UI';
-background:#020617;
-color:#e2e8f0;
-display:flex;
-justify-content:center;
-align-items:center;
-height:100vh;
-}
-
-.card{
-width:450px;
-padding:20px;
-border-radius:20px;
-box-shadow:0 0 40px rgba(56,189,248,0.3);
-}
-
-input{
-width:90%;
-margin:5px;
-padding:8px;
-border-radius:8px;
-border:none;
-}
-
-button{
-margin:5px;
-padding:10px;
-border:none;
-border-radius:10px;
-background:#38bdf8;
-cursor:pointer;
-}
-
-.option{
-margin-top:10px;
-padding:10px;
-background:#1e293b;
-border-radius:10px;
-cursor:pointer;
-}
-</style>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b18">
+  <title>Create a Live Quiz | MentorLoop EDU</title>
   <link rel="stylesheet" href="mentorloop-theme.css">
+  <style>
+    *{box-sizing:border-box}
+    body{min-height:100vh;margin:0;padding:28px 16px;display:flex;justify-content:center;align-items:flex-start}
+    .card{width:min(680px,100%);padding:clamp(20px,4vw,34px);border:1px solid rgba(255,255,255,.12);border-radius:22px;background:linear-gradient(145deg,rgba(27,33,60,.94),rgba(13,18,37,.96));box-shadow:0 24px 70px rgba(0,0,0,.28)}
+    h1{margin:0 0 8px;font-size:clamp(25px,5vw,34px)}
+    .sub{margin:0 0 24px;color:#a4abc3}
+    .modes,.actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+    .mode.active{outline:2px solid #fff;outline-offset:2px}
+    .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .fields input{width:100%;min-width:0}
+    #q,#ans{grid-column:1/-1}
+    .section{margin-top:24px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12)}
+    .muted{color:#9ca6c2;font-size:13px}
+    #status{margin:16px 0;padding:12px;border-radius:12px;background:rgba(255,255,255,.06);white-space:pre-wrap;overflow-wrap:anywhere}
+    #status:empty{display:none}
+    .question-list{display:grid;gap:8px;margin-top:14px}
+    .question-item{padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.04)}
+    .option{display:block;width:100%;margin:8px 0;text-align:left;background:rgba(255,255,255,.07)!important;color:#f7f8ff!important;border:1px solid rgba(255,255,255,.12)!important}
+    .option:disabled{opacity:.65}
+    #quizArea{margin-top:18px}
+    #quizArea h3{line-height:1.5}
+    .code{font-size:1.35em;font-weight:800;letter-spacing:3px;color:#8cebd0}
+    button:disabled{opacity:.55;cursor:wait}
+    @media(max-width:520px){.fields{grid-template-columns:1fr}#q,#ans{grid-column:auto}.card{padding:20px}}
+  </style>
 </head>
-
 <body>
+  <main class="card">
+    <h1>🌐 MentorLoop Live Quiz</h1>
+    <p class="sub">Create a quiz, share its code, and play together.</p>
 
-<div class="card">
+    <div class="modes" aria-label="Quiz mode">
+      <button type="button" class="mode active" data-mode="quiz">🎮 Quiz Mode</button>
+      <button type="button" class="mode" data-mode="exam">🔒 Exam Mode</button>
+    </div>
+    <p id="modeLabel" class="muted">Selected: Quiz Mode</p>
 
-<h2>🌐 MentorLoop Live Quiz</h2>
-<button onclick="setMode('quiz')">🎮 Quiz Mode</button>
-<button onclick="setMode('exam')">🔒 Exam Mode</button>
-<input id="q" placeholder="Question">
-<input id="o1" placeholder="Option 1">
-<input id="o2" placeholder="Option 2">
-<input id="o3" placeholder="Option 3">
-<input id="o4" placeholder="Option 4">
-<input id="ans" placeholder="Correct Answer">
+    <section aria-label="Create quiz">
+      <h2>Add questions</h2>
+      <div class="fields">
+        <input id="q" maxlength="500" placeholder="Write your question" aria-label="Question">
+        <input id="o1" maxlength="200" placeholder="Option 1" aria-label="Option 1">
+        <input id="o2" maxlength="200" placeholder="Option 2" aria-label="Option 2">
+        <input id="o3" maxlength="200" placeholder="Option 3" aria-label="Option 3">
+        <input id="o4" maxlength="200" placeholder="Option 4" aria-label="Option 4">
+        <input id="ans" maxlength="200" placeholder="Correct answer (must match an option)" aria-label="Correct answer">
+      </div>
+      <div class="actions">
+        <button type="button" id="addBtn">➕ Add question</button>
+        <button type="button" id="saveBtn">💾 Save &amp; get code</button>
+      </div>
+      <p class="muted">Add at least one question. The correct answer must exactly match one of the four options.</p>
+      <div id="questionList" class="question-list" aria-live="polite"></div>
+    </section>
 
-<button onclick="addQ()">➕ Add</button>
-<button onclick="saveQuiz()">💾 Save & Get Code</button>
+    <section class="section">
+      <h2>Join a quiz</h2>
+      <div class="actions">
+        <input id="joinCode" maxlength="6" placeholder="Enter 6-character code" aria-label="Quiz code" autocomplete="off">
+        <button type="button" id="joinBtn">▶️ Join quiz</button>
+      </div>
+    </section>
 
-<hr>
+    <div id="status" role="status" aria-live="polite"></div>
+    <section id="quizArea" aria-live="polite"></section>
+  </main>
 
-<input id="joinCode" placeholder="Enter Code">
-<button onclick="joinQuiz()">▶️ Join Quiz</button>
-
-<div id="status"></div>
-<div id="quizArea"></div>
-
-</div>
-
-<!-- 🔥 FIREBASE (IMPORTANT) -->
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
   <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBOP356DMuNyWQyHDbksw0i_dWXfXsbQvI",
+      authDomain: "mentorloop-55a37.firebaseapp.com",
+      projectId: "mentorloop-55a37",
+      storageBucket: "mentorloop-55a37.firebasestorage.app",
+      messagingSenderId: "322053863438",
+      appId: "1:322053863438:web:c05dcb365853e04573a45f",
+      measurementId: "G-PFT8KKBG4Q"
+    };
 
-// 🔥 FIREBASE CONFIG (same)
-const firebaseConfig = {
-  apiKey: "AIzaSyBOP356DMuNyWQyHDbksw0i_dWXfXsbQvI",
-  authDomain: "mentorloop-55a37.firebaseapp.com",
-  projectId: "mentorloop-55a37",
-  storageBucket: "mentorloop-55a37.firebasestorage.app",
-  messagingSenderId: "322053863438",
-  appId: "1:322053863438:web:c05dcb365853e04573a45f",
-  measurementId: "G-PFT8KKBG4Q"
-};
+    const $ = id => document.getElementById(id);
+    const db = (() => {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      return firebase.firestore();
+    })();
 
-firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
+    let questions = [];
+    let current = 0;
+    let score = 0;
+    let questionStartedAt = 0;
+    let mode = "quiz";
+    let examTimer = null;
+    let examSeconds = 300;
+    let tabSwitches = 0;
+    let examEnded = false;
 
-let quiz=[], i=0, score=0, start;
-let mode="quiz"; // 🔥 NEW
-let switches=0;
-let examTimer;
+    function setStatus(message) { $("status").textContent = message; }
 
-// ================= MODE SELECT =================
-function setMode(m){
-  mode=m;
-  document.getElementById("status").innerText =
-    "Mode: " + m.toUpperCase();
-}
+    document.querySelectorAll("[data-mode]").forEach(button => {
+      button.addEventListener("click", () => {
+        if (questions.length && current < questions.length && $("quizArea").children.length) {
+          setStatus("Finish or reload the current quiz before changing its mode.");
+          return;
+        }
+        mode = button.dataset.mode;
+        document.querySelectorAll("[data-mode]").forEach(item => item.classList.toggle("active", item === button));
+        $("modeLabel").textContent = "Selected: " + (mode === "exam" ? "Exam Mode" : "Quiz Mode");
+        setStatus("");
+      });
+    });
 
-// ================= RANDOM CODE =================
-function genCode(){
-  return Math.random().toString(36).substring(2,8).toUpperCase();
-}
+    function addQuestion() {
+      const q = $("q").value.trim();
+      const options = ["o1","o2","o3","o4"].map(id => $(id).value.trim());
+      const answer = $("ans").value.trim();
+      if (!q || options.some(value => !value) || !answer) {
+        setStatus("Please fill in the question, all four options, and the correct answer.");
+        return;
+      }
+      if (!options.includes(answer)) {
+        setStatus("The correct answer must exactly match one of the four options.");
+        return;
+      }
+      if (questions.length >= 100) {
+        setStatus("A quiz can contain up to 100 questions.");
+        return;
+      }
+      questions.push({ q, o: options, a: answer });
+      const item = document.createElement("div");
+      item.className = "question-item";
+      item.textContent = questions.length + ". " + q;
+      $("questionList").appendChild(item);
+      ["q","o1","o2","o3","o4","ans"].forEach(id => $(id).value = "");
+      setStatus("Question " + questions.length + " added.");
+      $("q").focus();
+    }
 
-// ================= ADD QUESTION =================
-function addQ(){
+    function makeCode() {
+      return Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, "0");
+    }
 
-let q=document.getElementById("q").value;
-let o1=document.getElementById("o1").value;
-let o2=document.getElementById("o2").value;
-let o3=document.getElementById("o3").value;
-let o4=document.getElementById("o4").value;
-let a=document.getElementById("ans").value;
+    async function saveQuiz() {
+      if (!questions.length) {
+        setStatus("Add at least one question before saving.");
+        return;
+      }
+      const button = $("saveBtn");
+      button.disabled = true;
+      button.textContent = "Saving…";
+      try {
+        let code = "";
+        let saved = false;
+        for (let attempt = 0; attempt < 5 && !saved; attempt++) {
+          code = makeCode();
+          const ref = db.collection("quizzes").doc(code);
+          const existing = await ref.get();
+          if (existing.exists) continue;
+          await ref.set({
+            questions: questions.map(item => ({ q: item.q, o: [...item.o], a: item.a })),
+            mode,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          saved = true;
+        }
+        if (!saved) throw new Error("Could not generate a unique quiz code. Please try again.");
+        setStatus("Your quiz is saved! Share this code with players:");
+        const codeLine = document.createElement("div");
+        codeLine.className = "code";
+        codeLine.textContent = code;
+        $("status").appendChild(codeLine);
+      } catch (error) {
+        console.error("Quiz save failed:", error);
+        setStatus("Couldn't save the quiz. " + (error.code === "permission-denied"
+          ? "Firestore permissions are blocking this action. Check that the updated rules are published."
+          : error.message || "Check your connection and try again."));
+      } finally {
+        button.disabled = false;
+        button.textContent = "💾 Save & get code";
+      }
+    }
 
-if(!q||!o1||!o2||!o3||!o4||!a){
-alert("Fill all fields!");
-return;
-}
+    async function joinQuiz() {
+      const code = $("joinCode").value.trim().toUpperCase();
+      if (!/^[A-Z0-9]{6}$/.test(code)) {
+        setStatus("Enter a valid 6-character quiz code.");
+        return;
+      }
+      const button = $("joinBtn");
+      button.disabled = true;
+      button.textContent = "Joining…";
+      try {
+        const snapshot = await db.collection("quizzes").doc(code).get();
+        if (!snapshot.exists) {
+          setStatus("No quiz was found for that code. Check it and try again.");
+          return;
+        }
+        const data = snapshot.data();
+        if (!Array.isArray(data.questions) || !data.questions.length ||
+            data.questions.some(item => !item || typeof item.q !== "string" ||
+              !Array.isArray(item.o) || item.o.length !== 4 ||
+              typeof item.a !== "string" || !item.o.includes(item.a))) {
+          throw new Error("This quiz has invalid or incomplete question data.");
+        }
+        questions = data.questions;
+        mode = data.mode === "exam" ? "exam" : "quiz";
+        startQuiz();
+      } catch (error) {
+        console.error("Quiz join failed:", error);
+        setStatus("Couldn't join the quiz. " + (error.code === "permission-denied"
+          ? "Firestore permissions are blocking this action. Check that the updated rules are published."
+          : error.message || "Check your connection and try again."));
+      } finally {
+        button.disabled = false;
+        button.textContent = "▶️ Join quiz";
+      }
+    }
 
-quiz.push({q:q,o:[o1,o2,o3,o4],a:a});
+    function startQuiz() {
+      stopExam();
+      current = 0;
+      score = 0;
+      tabSwitches = 0;
+      examEnded = false;
+      $("quizArea").replaceChildren();
+      setStatus((mode === "exam" ? "🔒 Exam mode" : "🎮 Quiz mode") + " started — " + questions.length + " questions.");
+      if (mode === "exam") {
+        examSeconds = 300;
+        document.addEventListener("visibilitychange", onVisibilityChange);
+        examTimer = setInterval(() => {
+          examSeconds--;
+          if (examSeconds <= 0) finishQuiz("⏱ Time is up!");
+        }, 1000);
+      }
+      showQuestion();
+    }
 
-document.getElementById("status").innerText="✅ Question Added";
+    function onVisibilityChange() {
+      if (document.hidden && mode === "exam" && !examEnded) {
+        tabSwitches++;
+        setStatus("Exam mode: tab switch detected (" + tabSwitches + ").");
+        if (tabSwitches >= 3) finishQuiz("Exam ended after 3 tab switches.");
+      }
+    }
 
-["q","o1","o2","o3","o4","ans"].forEach(id=>{
-document.getElementById(id).value="";
-});
-}
+    function showQuestion() {
+      if (examEnded) return;
+      const item = questions[current];
+      questionStartedAt = Date.now();
+      $("quizArea").replaceChildren();
+      const heading = document.createElement("h3");
+      heading.textContent = "Question " + (current + 1) + " of " + questions.length + ": " + item.q;
+      $("quizArea").appendChild(heading);
+      item.o.forEach(option => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "option";
+        button.textContent = option;
+        button.addEventListener("click", () => answerQuestion(option));
+        $("quizArea").appendChild(button);
+      });
+    }
 
-// ================= SAVE QUIZ =================
-async function saveQuiz(){
+    function answerQuestion(answer) {
+      if (examEnded || !questions[current]) return;
+      const elapsed = (Date.now() - questionStartedAt) / 1000;
+      if (answer === questions[current].a) score += elapsed < 8 ? 100 : 50;
+      current++;
+      if (current < questions.length) showQuestion();
+      else finishQuiz("🏆 Quiz completed!");
+    }
 
-if(quiz.length===0){
-alert("No quiz!");
-return;
-}
+    function stopExam() {
+      if (examTimer) clearInterval(examTimer);
+      examTimer = null;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    }
 
-let code=genCode();
+    function finishQuiz(message) {
+      if (examEnded) return;
+      examEnded = true;
+      stopExam();
+      $("quizArea").replaceChildren();
+      const result = document.createElement("h3");
+      result.textContent = message;
+      const details = document.createElement("p");
+      details.textContent = "Score: " + score + " points" +
+        (mode === "exam" ? " • Tab switches: " + tabSwitches : "");
+      $("quizArea").append(result, details);
+      setStatus("You have finished this attempt.");
+    }
 
-await db.collection("quizzes").doc(code).set({
-questions:quiz,
-mode:mode // 🔥 SAVE MODE
-});
-
-document.getElementById("status").innerText=
-"🔥 Code: "+code+" ("+mode+")";
-}
-
-// ================= JOIN =================
-async function joinQuiz(){
-
-let code=document.getElementById("joinCode").value;
-
-let doc=await db.collection("quizzes").doc(code).get();
-
-if(!doc.exists){
-alert("Invalid code!");
-return;
-}
-
-quiz=doc.data().questions;
-mode=doc.data().mode || "quiz";
-
-startQuiz();
-}
-
-// ================= START =================
-function startQuiz(){
-
-i=0; score=0; switches=0;
-
-if(mode==="exam"){
-  startExamMode();
-}
-
-showQ();
-}
-
-// ================= EXAM MODE =================
-function startExamMode(){
-
-alert("🔒 Exam Mode Started");
-
-document.body.style.overflow="hidden";
-
-// Timer (5 min example)
-let time=300;
-
-examTimer=setInterval(()=>{
-time--;
-if(time<=0){
-endExam("⏱ Time Up!");
-}
-},1000);
-
-// Tab switch detection
-document.addEventListener("visibilitychange", ()=>{
-if(document.hidden){
-switches++;
-alert("⚠️ Do not switch tabs!");
-
-if(switches>=3){
-endExam("🚫 Too many tab switches!");
-}
-}
-});
-}
-
-// ================= SHOW Q =================
-function showQ(){
-
-start=Date.now();
-
-let q=quiz[i];
-let html=`<b>${q.q}</b><br>`;
-
-q.o.forEach(opt=>{
-html+=`<div class="option" onclick="check('${opt}')">${opt}</div>`;
-});
-
-document.getElementById("quizArea").innerHTML=html;
-}
-
-// ================= CHECK =================
-function check(ans){
-
-let t=(Date.now()-start)/1000;
-
-if(ans===quiz[i].a){
-score+=(t<8)?100:50;
-}
-
-i++;
-
-if(i<quiz.length){
-showQ();
-}else{
-endExam("🏆 Finished!");
-}
-}
-
-// ================= END =================
-function endExam(msg){
-
-clearInterval(examTimer);
-
-document.getElementById("quizArea").innerHTML=
-`${msg}<br><br>Score: ${score}<br>Tab Switches: ${switches}`;
-
-}
-
-</script>
-
+    $("addBtn").addEventListener("click", addQuestion);
+    $("saveBtn").addEventListener("click", saveQuiz);
+    $("joinBtn").addEventListener("click", joinQuiz);
+  </script>
+</body>
+</html>
