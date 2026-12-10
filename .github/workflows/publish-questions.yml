@@ -1,7 +1,7 @@
 name: Review and publish student Q&A
 on:
   schedule:
-    - cron: "2-59/5 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
   push:
     paths:
@@ -15,6 +15,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
       MY_API_KEY: ${{ secrets.MY_API_KEY }}
@@ -29,9 +30,17 @@ jobs:
         if: ${{ steps.config.outputs.configured == 'true' }}
         with:
           node-version: 20
+      - name: Cache npm packages
+        if: ${{ steps.config.outputs.configured == 'true' }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-firebase-admin-13.10-node20
+          restore-keys: |
+            ${{ runner.os }}-npm-firebase-admin-
       - name: Install Firebase Admin SDK
         if: ${{ steps.config.outputs.configured == 'true' }}
-        run: npm install --no-save --package-lock=false firebase-admin
+        run: npm install --no-save --package-lock=false --prefer-offline --no-audit --no-fund firebase-admin@^13.10.0
       - name: Review submissions and generate pages
         if: ${{ steps.config.outputs.configured == 'true' }}
         run: node scripts/publish-questions.mjs
