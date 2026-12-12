@@ -20,7 +20,12 @@ export default {
       const verified = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_WEB_API_KEY)}`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: match[1] })
       });
-      if (!verified.ok) return Response.json({ error: "Invalid or expired sign-in" }, { status: 401, headers });
+      if (!verified.ok) {
+        const details = await verified.json().catch(() => ({}));
+        const firebaseError = details.error?.message || `HTTP_${verified.status}`;
+        console.error("Firebase token verification failed:", firebaseError);
+        return Response.json({ error: "Firebase verification failed", code: firebaseError }, { status: 401, headers });
+      }
       const identity = await verified.json();
       if (!identity.users?.length) return Response.json({ error: "Could not verify account" }, { status: 401, headers });
       const dispatched = await fetch("https://api.github.com/repos/armaanshashvat2014-dot/MentorLoop-EDU/actions/workflows/publish-questions.yml/dispatches", {
