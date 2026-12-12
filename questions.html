@@ -14,7 +14,7 @@ const app=initializeApp({apiKey:"AIzaSyBOP356DMuNyWQyHDbksw0i_dWXfXsbQvI",authDo
 let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});}catch(e){console.warn("Persistent Firestore cache unavailable; using default cache.",e);const {getFirestore}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");db=getFirestore(app);}
 let user=null,publicId=null,all=[],stopNotifications=null,lastQuestionDoc=null,moreQuestions=true,loadingQuestions=false;
 const el=id=>document.getElementById(id);
-const PUBLISHER_WORKER_URL = "PASTE_YOUR_CLOUDFLARE_WORKER_URL_HERE";
+const PUBLISHER_WORKER_URL = "https://orange-field-15f1.armaan-shashvat2014.workers.dev";
 async function triggerPublisher(){if(!user||PUBLISHER_WORKER_URL.startsWith("PASTE_"))return;try{const token=await user.getIdToken();const response=await fetch(PUBLISHER_WORKER_URL,{method:"POST",headers:{Authorization:"Bearer "+token}});if(!response.ok)console.warn("Instant publisher trigger failed; scheduled backup remains active.");}catch(error){console.warn("Instant publisher unavailable; scheduled backup remains active.",error);}}
 
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
