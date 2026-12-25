@@ -28,7 +28,7 @@ async function awardAnswerPoints(answerId,authorPublicId){
   }else{
    tx.set(leaderboardRef,{publicId:authorPublicId,name:"MentorLoop learner",points:5,banned:false});
   }
-  tx.create(ledgerRef,{answerId,publicId:authorPublicId,points:5,reason:"approved_answer",createdAt:admin.firestore.FieldValue.serverTimestamp()});
+  tx.create(ledgerRef,{answerId,publicId:authorPublicId,points:5,reason:"community_answer",createdAt:admin.firestore.FieldValue.serverTimestamp()});
   return true;
  });
 }
