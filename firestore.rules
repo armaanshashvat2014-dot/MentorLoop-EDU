@@ -39,6 +39,7 @@ service cloud.firestore {
         && (!('geographyRewardAt' in request.resource.data) || request.resource.data.geographyRewardAt == request.time);
       allow update: if isOwnPublicId(publicId)
         && request.resource.data.publicId == publicId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['banned','banType','unbanAt','banReason','moderationStatus','moderationUpdatedAt','reports'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['geographyRewardAt'])
           || !('geographyRewardAt' in resource.data)
           || resource.data.geographyRewardAt == null
@@ -77,7 +78,11 @@ service cloud.firestore {
         && isOwnPublicId(request.resource.data.uid)
         && validText(request.resource.data.name, 60)
         && validText(request.resource.data.text, 1000)
-        && request.resource.data.time == request.time;
+        && request.resource.data.time == request.time
+        && exists(/databases/$(database)/documents/leaderboard/$(request.resource.data.uid))
+        && (!get(/databases/$(database)/documents/leaderboard/$(request.resource.data.uid)).data.banned
+          || (get(/databases/$(database)/documents/leaderboard/$(request.resource.data.uid)).data.banType == 'temporary'
+            && get(/databases/$(database)/documents/leaderboard/$(request.resource.data.uid)).data.unbanAt <= request.time));
       allow update, delete: if false;
     }
 
@@ -86,6 +91,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['messageId', 'flaggedBy', 'originalUID', 'originalName', 'text', 'flaggedAt'])
         && isOwnPublicId(request.resource.data.flaggedBy)
+        && request.resource.data.flaggedBy != request.resource.data.originalUID
         && validText(request.resource.data.messageId, 150)
         && validText(request.resource.data.originalUID, 40)
         && validText(request.resource.data.originalName, 60)
@@ -101,6 +107,18 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['nickname'])
         && validText(request.resource.data.nickname, 40);
       allow delete: if isOwnPublicId(ownerPublicId);
+    }
+
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reporterPublicId','reportedUID','reason','time'])
+        && isOwnPublicId(request.resource.data.reporterPublicId)
+        && request.resource.data.reporterPublicId != request.resource.data.reportedUID
+        && validText(request.resource.data.reportedUID,40)
+        && exists(/databases/$(database)/documents/leaderboard/$(request.resource.data.reportedUID))
+        && validText(request.resource.data.reason,500)
+        && request.resource.data.time == request.time;
+      allow read,update,delete: if false;
     }
 
     // Notifications are private to the learner who asked the question.
