@@ -114,7 +114,7 @@ onAuthStateChanged(auth,async user=>{
   if(!mapSnap.exists()||!mapSnap.data().publicId)throw new Error("Your account mapping is missing. Sign out and sign in again.");
   publicId=mapSnap.data().publicId;
   const profile=await getDoc(doc(db,"leaderboard",publicId));
-  if(profile.exists()){const data=profile.data();currentName=String(data.name||"MentorLoop learner");banned=data.banned===true;}
+  if(profile.exists()){const data=profile.data();currentName=String(data.name||"MentorLoop learner");banned=data.banned===true && !(data.banType==="temporary" && data.unbanAt?.toMillis && data.unbanAt.toMillis()<=Date.now());}
   $("loading").hidden=true;$("app").style.display="block";
   if(banned){$("msgInput").disabled=true;$("msgInput").placeholder="Messaging is disabled for this account";$("sendBtn").disabled=true;showStatus("This account is currently restricted from sending messages.");}
   else showStatus("Connected. Messages update live.");
