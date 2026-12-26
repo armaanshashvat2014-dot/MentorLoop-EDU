@@ -75,80 +75,30 @@ cursor:pointer;
 
 </div>
 
-<script>
-
-function loadNotifications(){
-
-let notes=[];
-
-let points=parseInt(localStorage.getItem("ml_points")||0);
-let streak=parseInt(localStorage.getItem("ml_streak")||0);
-let lastVisit=localStorage.getItem("ml_last_visit");
-let today=new Date().toDateString();
-
-// ---------- WELCOME ----------
-if(!lastVisit){
-notes.push("👋 Welcome to MentorLoop! Start learning and earn points.");
-}else{
-notes.push("👋 Welcome back! Ready to learn something new?");
-}
-
-// ---------- STREAK WARNING ----------
-const yesterday=new Date();
-yesterday.setDate(yesterday.getDate()-1);
-
-if(lastVisit!==today && lastVisit!==yesterday.toDateString()){
-notes.push("⚠️ Your streak is at risk! Complete a quiz today.");
-}
-
-// ---------- STREAK PRAISE ----------
-if(streak>=5){
-notes.push("🔥 Great job! You have a "+streak+" day streak.");
-}
-
-// ---------- POINTS ----------
-if(points>=50){
-notes.push("⭐ You have "+points+" points! Keep going.");
-}
-
-// ---------- LAST QUIZ ----------
-let lastScore=parseInt(localStorage.getItem("ml_last_quiz_score")||0);
-
-if(lastScore>=80){
-notes.push("🎉 Excellent! Your last quiz score was "+lastScore+"%.");
-}else if(lastScore>0 && lastScore<50){
-notes.push("📘 Your last quiz score was low. Try practicing more.");
-}
-
-// ---------- RANDOM MOTIVATION ----------
-let tips=[
-"💡 Tip: Practice daily to improve faster.",
-"📚 Learning a little every day is better than a lot once.",
-"🚀 Try a new topic today!",
-"🧠 Keep your brain active with quizzes!"
-];
-
-notes.push(tips[Math.floor(Math.random()*tips.length)]);
-
-// ---------- DISPLAY ----------
-const box=document.getElementById("notes");
-
-if(notes.length===0){
-box.innerHTML="<div class='empty'>No notifications</div>";
-return;
-}
-
-notes.forEach(text=>{
-const div=document.createElement("div");
-div.className="note";
-div.innerText=text;
-box.appendChild(div);
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {getFirestore,collection,doc,getDoc,onSnapshot,query,where,orderBy,updateDoc} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyBOP356DMuNyWQyHDbksw0i_dWXfXsbQvI",authDomain:"mentorloop-55a37.firebaseapp.com",projectId:"mentorloop-55a37"});
+const auth=getAuth(app),db=getFirestore(app),box=document.getElementById("notes");
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+onAuthStateChanged(auth,async user=>{
+ if(!user){box.textContent="Sign in to view notifications.";return;}
+ try{
+  const map=await getDoc(doc(db,"user_map",user.uid));if(!map.exists())throw Error("Account mapping unavailable.");
+  const q=query(collection(db,"notifications"),where("recipientPublicId","==",map.data().publicId),orderBy("createdAt","desc"));
+  onSnapshot(q,snap=>{
+   box.replaceChildren();
+   if(snap.empty){box.textContent="No notifications yet.";return;}
+   snap.forEach(ds=>{
+    const n=ds.data(),div=document.createElement("div");div.className="note";
+    div.innerHTML="<strong>"+esc(n.title||"MentorLoop update")+"</strong><p>"+esc(n.message||"You have a new notification.")+"</p>"+(!n.read?'<button type="button">Mark as read</button>':"");
+    const b=div.querySelector("button");if(b)b.addEventListener("click",()=>updateDoc(doc(db,"notifications",ds.id),{read:true}));
+    box.append(div);
+   });
+  },e=>{box.textContent="Could not load notifications: "+e.message;});
+ }catch(e){box.textContent="Could not load notifications: "+e.message;}
 });
-
-}
-
-loadNotifications();
-
 </script>
 
 </body>
