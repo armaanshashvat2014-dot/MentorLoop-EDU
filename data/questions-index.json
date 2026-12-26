@@ -5,7 +5,13 @@
     "question": "Who is the president of USA",
     "authorPublicId": "user_3drbkzmi",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/who-is-the-president-of-usa-8zyihB/",
-    "answerCount": 1
+    "answerCount": 1,
+    "answers": [
+      {
+        "text": "The president is Donald Trump",
+        "authorPublicId": "user_buyi3x7q"
+      }
+    ]
   },
   {
     "id": "BCddM6kaOgBBSqRkL4j3",
@@ -13,7 +19,8 @@
     "question": "what is the other name of the cellular membrane",
     "authorPublicId": "user_buyi3x7q",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/what-is-the-other-name-of-the-cellular-membrane-BCddM6/",
-    "answerCount": 0
+    "answerCount": 0,
+    "answers": []
   },
   {
     "id": "Fm4yMFAoGyMxBhhVP8r0",
@@ -21,7 +28,13 @@
     "question": "What is the phenomena called \"The great Tack\" as recorded by astronomers",
     "authorPublicId": "user_buyi3x7q",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/what-is-the-grand-tack-Fm4yMF/",
-    "answerCount": 1
+    "answerCount": 1,
+    "answers": [
+      {
+        "text": "The Grand Tack is the phenomena that states that, in the Early Solar System, Jupiter moved towards the Sun. Yet, Saturn used gravity to pull it back",
+        "authorPublicId": "user_buyi3x7q"
+      }
+    ]
   },
   {
     "id": "KauURbPvdB7NigzqjGWr",
@@ -29,7 +42,33 @@
     "question": "What is the phenomena called \"The great Tack\" as recorded by astronomers",
     "authorPublicId": "user_buyi3x7q",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/what-is-the-grand-tack-KauURb/",
-    "answerCount": 6
+    "answerCount": 6,
+    "answers": [
+      {
+        "text": "The Grand Tack is the phenomena that states that, in the Early Solar System, Jupiter moved towards the Sun. Yet, Saturn used gravity to pull it back",
+        "authorPublicId": "user_buyi3x7q"
+      },
+      {
+        "text": "The Grand Tack is the phenomena that states that, in the Early Solar System, Jupiter moved towards the Sun. Yet, Saturn used gravity to pull it back. This is demonstrated by the vaccuum and gravity of both planets. Saturn could catch up only because of a higher speed",
+        "authorPublicId": "user_buyi3x7q"
+      },
+      {
+        "text": "The Grand Tack is the phenomena that states that, in the Early Solar System, Jupiter moved towards the Sun. Yet, Saturn used gravity to pull it back. This displays gravity and speed",
+        "authorPublicId": "user_buyi3x7q"
+      },
+      {
+        "text": "The Grand Tack is a phenomena that caused the movement of Jupiter from the Outer Solar System to the Inner Solar System. However, Saturn stopped it.",
+        "authorPublicId": "user_buyi3x7q"
+      },
+      {
+        "text": "The Grand Tack is the phenomena that states that, in the Early Solar System, Jupiter moved towards the Sun. Yet, Saturn used gravity to pull it back",
+        "authorPublicId": "user_buyi3x7q"
+      },
+      {
+        "text": "The Grand Tack is the phenomena that states that, in the Early Solar System, Jupiter moved towards the Sun. Yet, Saturn used gravity to pull it back",
+        "authorPublicId": "user_buyi3x7q"
+      }
+    ]
   },
   {
     "id": "PhuWMbpMwK8evXuCnCWD",
@@ -37,7 +76,8 @@
     "question": "what is the other name of the cellular membrane",
     "authorPublicId": "user_3drbkzmi",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/what-is-the-other-name-of-the-cellular-membrane-PhuWMb/",
-    "answerCount": 0
+    "answerCount": 0,
+    "answers": []
   },
   {
     "id": "QYgDWh56TlKHRjWH9zOD",
@@ -45,7 +85,8 @@
     "question": "what is the name of cellular respiration",
     "authorPublicId": "user_buyi3x7q",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/what-is-the-name-of-celluar-respiration-QYgDWh/",
-    "answerCount": 0
+    "answerCount": 0,
+    "answers": []
   },
   {
     "id": "RgGYNMSLKT6KFHTnlCKw",
@@ -53,7 +94,8 @@
     "question": "who is the president of USA",
     "authorPublicId": "user_buyi3x7q",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/who-is-the-president-of-usa-RgGYNM/",
-    "answerCount": 0
+    "answerCount": 0,
+    "answers": []
   },
   {
     "id": "UyDs28IApza6fZkKtVGK",
@@ -61,7 +103,8 @@
     "question": "who is the president of USA",
     "authorPublicId": "user_buyi3x7q",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/who-is-the-president-of-usa-UyDs28/",
-    "answerCount": 0
+    "answerCount": 0,
+    "answers": []
   },
   {
     "id": "eVTHRkwyNx0SvfXZOt41",
@@ -69,7 +112,8 @@
     "question": "who is the president of USA",
     "authorPublicId": "user_buyi3x7q",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/who-is-the-president-of-usa-eVTHRk/",
-    "answerCount": 0
+    "answerCount": 0,
+    "answers": []
   },
   {
     "id": "rhwim4njAYN9DEUfLUoI",
@@ -77,7 +121,8 @@
     "question": "Who is the president of India",
     "authorPublicId": "user_buyi3x7q",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/who-is-the-president-of-india-rhwim4/",
-    "answerCount": 0
+    "answerCount": 0,
+    "answers": []
   },
   {
     "id": "t5L3H5ZD2kFzLpPk22vr",
@@ -85,7 +130,8 @@
     "question": "what is the other name of the cellular respiration",
     "authorPublicId": "user_buyi3x7q",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/what-is-the-other-name-of-the-cellular-respiration-t5L3H5/",
-    "answerCount": 0
+    "answerCount": 0,
+    "answers": []
   },
   {
     "id": "uF3Co1dNYViWcRF5iLI1",
@@ -93,7 +139,8 @@
     "question": "Define all the components or parts of an atom",
     "authorPublicId": "user_buyi3x7q",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/what-is-an-atom-made-up-of-uF3Co1/",
-    "answerCount": 0
+    "answerCount": 0,
+    "answers": []
   },
   {
     "id": "v4L6vxBqwm7BDzPNsPLz",
@@ -101,6 +148,7 @@
     "question": "why does a cell have multiple name, and what are all of them",
     "authorPublicId": "user_buyi3x7q",
     "url": "https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/what-is-the-name-of-celluar-respirator-v4L6vx/",
-    "answerCount": 0
+    "answerCount": 0,
+    "answers": []
   }
 ]
