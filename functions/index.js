@@ -79,7 +79,7 @@ async function processReport(report, reportId, source) {
   const targetRef = db.collection("leaderboard").doc(targetId);
   if (!(await targetRef.get()).exists) return;
 
-  await db.collection("notifications").add({
+  await db.collection("notifications").doc("moderation-report-" + source + "-" + reportId).set({
     recipientPublicId: targetId, type: "moderation_report",
     title: "A report was submitted about your account",
     message: "A report about your account was received and processed under MentorLoop's moderation rules.",
@@ -88,12 +88,12 @@ async function processReport(report, reportId, source) {
 
   const cutoff = Timestamp.fromMillis(Date.now() - DAY_MS);
   const [normal, chat] = await Promise.all([
-    db.collection("reports").where("reportedUID", "==", targetId).where("time", ">=", cutoff).get(),
-    db.collection("flaggedMessages").where("originalUID", "==", targetId).where("flaggedAt", ">=", cutoff).get()
+    db.collection("reports").where("reportedUID", "==", targetId).get(),
+    db.collection("flaggedMessages").where("originalUID", "==", targetId).get()
   ]);
   const entries = [];
-  normal.forEach(d => { const x=d.data(); if(x.reporterPublicId && x.time) entries.push({id:d.id, reporter:String(x.reporterPublicId)}); });
-  chat.forEach(d => { const x=d.data(); if(x.flaggedBy && x.flaggedAt) entries.push({id:d.id, reporter:String(x.flaggedBy)}); });
+  normal.forEach(d => { const x=d.data(); if(x.reporterPublicId && x.time && x.time.toMillis() >= cutoff.toMillis()) entries.push({id:"reports-" + d.id, reporter:String(x.reporterPublicId)}); });
+  chat.forEach(d => { const x=d.data(); if(x.flaggedBy && x.flaggedAt && x.flaggedAt.toMillis() >= cutoff.toMillis()) entries.push({id:"flaggedMessages-" + d.id, reporter:String(x.flaggedBy)}); });
   const unique = [...new Map(entries.map(x=>[x.id,x])).values()];
   const counts = new Map();
   unique.forEach(x=>counts.set(x.reporter,(counts.get(x.reporter)||0)+1));
@@ -106,7 +106,7 @@ async function processReport(report, reportId, source) {
       moderationStatus:"dropped_false_report_pattern",
       moderationUpdatedAt:FieldValue.serverTimestamp()
     },{merge:true});
-    await db.collection("moderationEvents").add({
+    await db.collection("moderationEvents").doc("dropped-" + targetId + "-" + Math.floor(Date.now()/DAY_MS)).set({
       targetPublicId:targetId, action:"case_dropped_and_unbanned",
       reason: repeatedOne ? "four_from_same_reporter_within_24h" : "four_distinct_reporters_within_24h",
       reportCount:unique.length, createdAt:FieldValue.serverTimestamp()
