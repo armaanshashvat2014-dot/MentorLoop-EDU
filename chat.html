@@ -84,7 +84,7 @@ function loadFriends(){
 }
 async function reportMessage(id,m){
  if(!confirm("Send a report about this message to the moderators?"))return;
- try{await addDoc(collection(db,"flaggedMessages"),{messageId:id,flaggedBy:publicId,originalUID:String(m.uid||""),originalName:String(m.name||"Learner"),text:String(m.text||"").slice(0,1000),flaggedAt:serverTimestamp()});showStatus("Report submitted. The message remains visible while it is reviewed.");}
+ try{await addDoc(collection(db,"flaggedMessages"),{messageId:id,flaggedBy:publicId,originalUID:String(m.uid||""),originalName:String(m.name||"Learner"),text:String(m.text||"").slice(0,1000),flaggedAt:serverTimestamp()});showStatus("Report submitted.");}
  catch(e){console.error("Report failed:",e);showStatus("Could not report message: "+e.message);}
 }
 $("messageForm").addEventListener("submit",async e=>{
