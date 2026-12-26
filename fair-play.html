@@ -97,7 +97,7 @@ button:hover{
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, addDoc, collection, serverTimestamp, doc, getDoc, setDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, addDoc, collection, serverTimestamp, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBOP356DMuNyWQyHDbksw0i_dWXfXsbQvI",
@@ -115,51 +115,24 @@ onAuthStateChanged(auth, (user)=>{
   currentUser = user;
 });
 
-// 🚨 REPORT FUNCTION
+// Reports are evaluated by server-side functions, even while admins are offline.
 window.submitReport = async function(){
-
-  const reportedUID = document.getElementById("reported").value.trim();
-
-  if(!currentUser || !reportedUID){
-    alert("Login required");
-    return;
-  }
-
-  // 📜 SAVE REPORT
-  await addDoc(collection(db,"reports"),{
-    reporterUID: currentUser.uid,
-    reportedUID: reportedUID,
-    reason: "Reported",
-    time: serverTimestamp()
-  });
-
-  const ref = doc(db,"leaderboard",reportedUID);
-  const snap = await getDoc(ref);
-
-  // 📊 CREATE OR UPDATE REPORT COUNT
-  if(!snap.exists()){
-    await setDoc(ref,{
-      reports: 1,
-      banned: false
-    });
-  } else {
-    await updateDoc(ref,{
-      reports: increment(1)
-    });
-  }
-
-  // 🚫 AUTO BAN
-  const updated = await getDoc(ref);
-
-  if(updated.exists() && updated.data().reports >= 3){
-    await updateDoc(ref,{
-      banned: true,
-      banReason: "Too many reports"
-    });
-  }
-
-  alert("Report submitted");
-}
+  const reportedUID=document.getElementById("reported").value.trim();
+  const reason=document.getElementById("reason").value.trim();
+  if(!currentUser||!reportedUID){alert("Login required and enter the reported user's public ID.");return;}
+  if(reason.length<8){alert("Please provide a clear reason (at least 8 characters).");return;}
+  try{
+    const map=await getDoc(doc(db,"user_map",currentUser.uid));
+    if(!map.exists())throw Error("Account mapping unavailable.");
+    const reporterPublicId=String(map.data().publicId||"");
+    if(!reporterPublicId||reporterPublicId===reportedUID)throw Error("You cannot report your own account.");
+    const target=await getDoc(doc(db,"leaderboard",reportedUID));
+    if(!target.exists())throw Error("That public ID was not found.");
+    await addDoc(collection(db,"reports"),{reporterPublicId,reportedUID,reason:reason.slice(0,500),time:serverTimestamp()});
+    document.getElementById("message").textContent="Report submitted.";
+    document.getElementById("reported").value="";document.getElementById("reason").value="";
+  }catch(e){document.getElementById("message").textContent="Could not submit report: "+e.message;}
+};
 
 </script>
 </body>
