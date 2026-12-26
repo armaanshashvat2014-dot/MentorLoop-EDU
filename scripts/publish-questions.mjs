@@ -11,7 +11,7 @@ const slug=s=>String(s||"student-question").normalize("NFKD").toLowerCase().repl
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function html(q,s){
  const title=esc(q.subject||q.question.slice(0,80)),url="https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/"+s+"/";
- const answers=(q.answers||[]).map((a,i)=>'<article class="answer"><h2>Answer '+(i+1)+'</h2><p>'+esc(a.text).replace(/\n/g,"<br>")+'</p><small>Shared by a MentorLoop learner · '+esc(a.date||"")+'</small></article>').join("");
+ const answers=(q.answers||[]).map((a,i)=>'<article class="answer"><h2>Answer '+(i+1)+'</h2><p>'+esc(a.text).replace(/\n/g,"<br>")+'</p><small>Posted by - '+esc(a.authorPublicId||"Unknown")+(a.date?' · '+esc(a.date):"")+'</small></article>').join("");
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' | MentorLoop EDU</title><meta name="description" content="'+esc(q.question.slice(0,155))+'"><meta name="robots" content="index,follow"><link rel="canonical" href="'+url+'"><meta property="og:title" content="'+title+' | MentorLoop EDU"><style>body{margin:0;background:#080b18;color:#f7f8ff;font:16px/1.7 system-ui}.wrap{max-width:850px;margin:55px auto;padding:24px}a{color:#a99aff}.card,.answer{background:#151b31;border:1px solid #303954;border-radius:18px;padding:24px;margin:18px 0}h1{font-size:clamp(28px,5vw,42px)}p{color:#d8dced}small{color:#9ba6c5}</style></head><body><main class="wrap"><a href="../../questions.html">← All questions</a><p>🎓 MentorLoop EDU · Student Q&A</p><section class="card"><h1>'+title+'</h1><p>'+esc(q.question).replace(/\n/g,"<br>")+'</p><small>Shared by the MentorLoop student community</small></section><h2>Community answers</h2>'+(answers||"<p>No approved answers yet.</p>")+'</main></body></html>';
 }
 async function awardAnswerPoints(answerId,authorPublicId){
@@ -64,7 +64,9 @@ async function main(){
    }
    const ref=db.collection("publishedQuestions").doc(a.questionId),snap=await ref.get();
    if(!snap.exists){await d.ref.update({status:"waiting_for_question"});continue;}
-   const q=snap.data(),answers=Array.isArray(q.answers)?q.answers:[];
+   const q=snap.data();
+   if(a.authorPublicId&&q.authorPublicId&&a.authorPublicId===q.authorPublicId){await d.ref.update({status:"rejected",publishReason:"Users cannot answer their own questions",publishedAt:admin.firestore.FieldValue.serverTimestamp()});console.log("Rejected self-answer:",d.id);continue;}
+   const answers=Array.isArray(q.answers)?q.answers:[];
    const isNewAnswer=!answers.some(x=>x.sourceAnswerId===d.id);
    if(isNewAnswer){
     answers.push({text:answer,authorPublicId:a.authorPublicId||"Learner",date:new Date().toISOString().slice(0,10),sourceAnswerId:d.id});
@@ -85,7 +87,7 @@ async function main(){
   }catch(e){console.error("Answer publishing failed",d.id,e.message);}
  }
  const docs=await db.collection("publishedQuestions").where("status","==","published").get(),index=[],urls=[];
- for(const d of docs.docs){const q=d.data(),s=q.slug||slug(q.subject||q.question)+"-"+d.id.slice(0,6),url="https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/"+s+"/";fs.mkdirSync(path.join("questions",s),{recursive:true});fs.writeFileSync(path.join("questions",s,"index.html"),html(q,s));index.push({id:d.id,title:q.subject||q.question.slice(0,90),question:q.question,url,answerCount:(q.answers||[]).length});urls.push("<url><loc>"+url+"</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>");}
+ for(const d of docs.docs){const q=d.data(),s=q.slug||slug(q.subject||q.question)+"-"+d.id.slice(0,6),url="https://armaanshashvat2014-dot.github.io/MentorLoop-EDU/questions/"+s+"/";fs.mkdirSync(path.join("questions",s),{recursive:true});fs.writeFileSync(path.join("questions",s,"index.html"),html(q,s));index.push({id:d.id,title:q.subject||q.question.slice(0,90),question:q.question,authorPublicId:q.authorPublicId||"",url,answerCount:(q.answers||[]).length});urls.push("<url><loc>"+url+"</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>");}
  fs.mkdirSync("data",{recursive:true});fs.writeFileSync("data/questions-index.json",JSON.stringify(index,null,2));
  const old=fs.existsSync("sitemap.xml")?fs.readFileSync("sitemap.xml","utf8"):"",staticUrls=[...old.matchAll(/<url>[\s\S]*?<\/url>/g)].map(m=>m[0]).filter(x=>!x.includes("/questions/"));
  fs.writeFileSync("sitemap.xml",'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+staticUrls.join("\n")+"\n"+urls.join("\n")+"\n</urlset>\n");
