@@ -86,7 +86,7 @@ onAuthStateChanged(auth,async user=>{
  if(!user){box.textContent="Sign in to view notifications.";return;}
  try{
   const map=await getDoc(doc(db,"user_map",user.uid));if(!map.exists())throw Error("Account mapping unavailable.");
-  const q=query(collection(db,"notifications"),where("recipientPublicId","==",map.data().publicId),orderBy("createdAt","desc"));
+  const q=query(collection(db,"notifications"),where("recipientPublicId","==",map.data().publicId));
   onSnapshot(q,snap=>{
    box.replaceChildren();
    if(snap.empty){box.textContent="No notifications yet.";return;}
