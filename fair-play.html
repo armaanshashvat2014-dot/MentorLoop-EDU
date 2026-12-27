@@ -84,7 +84,6 @@ button:hover{
 
 <h1>⚖️ Fair Play System</h1>
 
-<input type="text" id="reporter" placeholder="Your ID(on report card)" required>
 <input type="text" id="reported" placeholder="ID(on report card) to Report" required>
 <textarea id="reason" placeholder="Reason for report..." rows="3"></textarea>
 
@@ -97,7 +96,7 @@ button:hover{
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, addDoc, collection, serverTimestamp, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
 
 const firebaseConfig = {
   apiKey: "AIzaSyBOP356DMuNyWQyHDbksw0i_dWXfXsbQvI",
@@ -107,7 +106,6 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
 
 let currentUser = null;
 
@@ -115,23 +113,27 @@ onAuthStateChanged(auth, (user)=>{
   currentUser = user;
 });
 
-// Reports are evaluated by server-side functions, even while admins are offline.
+// Reports are authenticated and processed by the Cloudflare moderation Worker.
+const MODERATION_URL = "https://mentorloop-moderation.aurobindo-s.workers.dev";
 window.submitReport = async function(){
   const reportedUID=document.getElementById("reported").value.trim();
   const reason=document.getElementById("reason").value.trim();
-  if(!currentUser||!reportedUID){alert("Login required and enter the reported user's public ID.");return;}
-  if(reason.length<8){alert("Please provide a clear reason (at least 8 characters).");return;}
+  const message=document.getElementById("message");
+  if(!currentUser||!reportedUID){message.textContent="Login required and enter the reported user's public ID.";return;}
+  if(reason.length<8){message.textContent="Please provide a clear reason (at least 8 characters).";return;}
   try{
-    const map=await getDoc(doc(db,"user_map",currentUser.uid));
-    if(!map.exists())throw Error("Account mapping unavailable.");
-    const reporterPublicId=String(map.data().publicId||"");
-    if(!reporterPublicId||reporterPublicId===reportedUID)throw Error("You cannot report your own account.");
-    const target=await getDoc(doc(db,"leaderboard",reportedUID));
-    if(!target.exists())throw Error("That public ID was not found.");
-    await addDoc(collection(db,"reports"),{reporterPublicId,reportedUID,reason:reason.slice(0,500),time:serverTimestamp()});
-    document.getElementById("message").textContent="Report submitted.";
-    document.getElementById("reported").value="";document.getElementById("reason").value="";
-  }catch(e){document.getElementById("message").textContent="Could not submit report: "+e.message;}
+    const idToken=await currentUser.getIdToken();
+    const response=await fetch(MODERATION_URL+"/report",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
+      body:JSON.stringify({targetId:reportedUID,reason:reason.slice(0,500),source:"user"})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"The moderation service rejected the report.");
+    message.textContent=result.decision==="case-dropped"?"Report case received; automatic safety checks dropped the case.":"Report submitted to MentorLoop moderation.";
+    document.getElementById("reported").value="";
+    document.getElementById("reason").value="";
+  }catch(e){message.textContent="Could not submit report: "+e.message;}
 };
 
 </script>
