@@ -86,18 +86,9 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Reports are submitted by the reporting user; clients cannot erase chat messages.
+    // Client reports are disabled; the authenticated moderation Worker writes report records.
     match /flaggedMessages/{reportId} {
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['messageId', 'flaggedBy', 'originalUID', 'originalName', 'text', 'flaggedAt'])
-        && isOwnPublicId(request.resource.data.flaggedBy)
-        && request.resource.data.flaggedBy != request.resource.data.originalUID
-        && validText(request.resource.data.messageId, 150)
-        && validText(request.resource.data.originalUID, 40)
-        && validText(request.resource.data.originalName, 60)
-        && validText(request.resource.data.text, 1000)
-        && request.resource.data.flaggedAt == request.time;
-      allow read, update, delete: if false;
+      allow read, create, update, delete: if false;
     }
 
     // Friend nicknames are private to the account that created the friend list.
@@ -109,16 +100,9 @@ service cloud.firestore {
       allow delete: if isOwnPublicId(ownerPublicId);
     }
 
+    // Client reports are disabled; only the moderation Worker writes report records.
     match /reports/{reportId} {
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['reporterPublicId','reportedUID','reason','time'])
-        && isOwnPublicId(request.resource.data.reporterPublicId)
-        && request.resource.data.reporterPublicId != request.resource.data.reportedUID
-        && validText(request.resource.data.reportedUID,40)
-        && exists(/databases/$(database)/documents/leaderboard/$(request.resource.data.reportedUID))
-        && validText(request.resource.data.reason,500)
-        && request.resource.data.time == request.time;
-      allow read,update,delete: if false;
+      allow read, create, update, delete: if false;
     }
 
     // Notifications are private to the learner who asked the question.
