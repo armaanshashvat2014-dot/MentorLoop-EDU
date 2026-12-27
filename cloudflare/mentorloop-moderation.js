@@ -31,11 +31,11 @@ export default {
       if (!/^[A-Za-z0-9_-]{3,40}$/.test(targetId) || reason.length < 8) {
         return Response.json({ error: "Enter a valid user ID and a reason of at least 8 characters." }, { status: 400, headers });
       }
-      const reporter = await getDoc("user_map/" + encodeURIComponent(identity.localId));
+      const reporter = await getDoc(env, "user_map/" + encodeURIComponent(identity.localId));
       const reporterId = reporter?.fields?.publicId?.stringValue || "";
       if (!reporterId) return Response.json({ error: "Your account mapping was not found." }, { status: 403, headers });
       if (reporterId === targetId) return Response.json({ error: "You cannot report yourself." }, { status: 400, headers });
-      const target = await getDoc("leaderboard/" + encodeURIComponent(targetId));
+      const target = await getDoc(env, "leaderboard/" + encodeURIComponent(targetId));
       if (!target) return Response.json({ error: "That user ID was not found." }, { status: 404, headers });
 
       const report = {
@@ -45,9 +45,9 @@ export default {
         source: { stringValue: source },
         time: { timestampValue: new Date().toISOString() }
       };
-      await firestore("POST", "reports", { fields: report });
+      await firestore(env, "POST", "reports", { fields: report });
 
-      const recent = await recentReports(targetId);
+      const recent = await recentReports(env, targetId);
       const ownCount = recent.filter(x => x.fields?.reporterPublicId?.stringValue === reporterId).length;
       const uniqueReporters = new Set(recent.map(x => x.fields?.reporterPublicId?.stringValue).filter(Boolean));
       const currentFields = target.fields || {};
@@ -56,7 +56,7 @@ export default {
 
       if (uniqueReporters.size >= 4 || ownCount >= 4) {
         if (autoBanned) {
-          await patchDoc("leaderboard/" + encodeURIComponent(targetId), {
+          await patchDoc(env, "leaderboard/" + encodeURIComponent(targetId), {
             banned: { booleanValue: false },
             banType: { stringValue: "none" },
             unbanAt: { nullValue: null },
@@ -86,7 +86,7 @@ export default {
       const note = decision === "case-dropped"
         ? "A report case involving your account was dropped by the automatic safety checks. Any restriction placed by this report system was lifted."
         : "A report about your account was received and recorded. The moderation system may temporarily restrict accounts when its report thresholds are reached.";
-      await firestore("POST", "notifications", {
+      await firestore(env, "POST", "notifications", {
         fields: {
           recipientPublicId: { stringValue: targetId },
           type: { stringValue: "moderation-report" },
@@ -133,8 +133,8 @@ async function getAccessToken(env) {
   if (!tokenResponse.ok) throw new Error("Google could not authorize the moderation service account.");
   return tokenData.access_token;
 }
-async function firestore(method, path, body) {
-  const token = await getAccessToken(globalThis.__env);
+async function firestore(env, method, path, body) {
+  const token = await getAccessToken(env);
   const response = await fetch("https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents/" + path, {
     method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined
@@ -143,13 +143,13 @@ async function firestore(method, path, body) {
   if (!response.ok) throw new Error(data.error?.message || "Firestore request failed.");
   return data;
 }
-async function getDoc(path) {
-  try { return await firestore("GET", path); }
+async function getDoc(env, path) {
+  try { return await firestore(env, "GET", path); }
   catch (e) { if (/NOT_FOUND|not found/i.test(e.message)) return null; throw e; }
 }
-async function patchDoc(path, fields) {
+async function patchDoc(env, path, fields) {
   const names = Object.keys(fields);
-  const token = await getAccessToken(globalThis.__env);
+  const token = await getAccessToken(env);
   const query = names.map(n => "updateMask.fieldPaths=" + encodeURIComponent(n)).join("&");
   const response = await fetch("https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents/" + path + "?" + query, {
     method: "PATCH", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
@@ -157,8 +157,8 @@ async function patchDoc(path, fields) {
   });
   if (!response.ok) throw new Error("Could not update moderation status in Firestore.");
 }
-async function recentReports(targetId) {
-  const token = await getAccessToken(globalThis.__env);
+async function recentReports(env, targetId) {
+  const token = await getAccessToken(env);
   const response = await fetch("https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents:runQuery", {
     method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
     body: JSON.stringify({ structuredQuery: {
