@@ -71,7 +71,7 @@ export default {
         if (!alreadyBanned || autoBanned) {
           const days = recent.length >= 3 ? 2 : 1;
           const until = new Date(Date.now() + days * 86400000);
-          await patchDoc("leaderboard/" + encodeURIComponent(targetId), {
+          await patchDoc(env, "leaderboard/" + encodeURIComponent(targetId), {
             banned: { booleanValue: true },
             banType: { stringValue: "temporary" },
             unbanAt: { timestampValue: until.toISOString() },
